@@ -2,19 +2,20 @@
 
 ## Working title and scope
 
-**Do Tabular Foundation Models Need Model-Specific Relational Feature Search?**
+**Relational Feature Transferability for Tabular Foundation Models: Do We Need Model-Specific Search?**
 
 An empirical characterization paper in ICML style. The final version is designed around A–F, with **E completed before the final claims are written**. G (independent screening confirmation) and H (independent agent-search repeats) are optional extensions.
 
-This first revision contains introduction prose and a manuscript skeleton. E has no results inserted here. Existing observations remain provisional; planned completion does not imply a positive outcome.
+This revision contains a revised abstract, introduction, related work, and manuscript skeleton. Feature transferability is the central scientific theme; preference agreement provides explanatory evidence, and search is the practical implication. E has no results inserted here. Existing observations remain provisional; planned completion does not imply a positive outcome.
 
 ## Core storyline
 
-1. Replacing the final predictor and changing feature-search feedback are different interventions.
-2. Archived end-to-end comparisons show transfer and task-dependent adaptation but mix feature, configuration, and search effects.
-3. Fixed-evaluator cross-evaluation tests whether the resulting programs are broadly stronger or compatible with a particular evaluator.
-4. Common-pool experiments examine utility agreement alongside repeat reliability and practical effect sizes.
-5. Low screening regret matters only relative to simple cost-matched alternatives. F cannot establish independent generalization or online-agent gains.
+1. TFMs can exploit relational harnesses, but cross-family feature utility and transferability remain open empirical questions. Preference differences need not imply meaningful transfer loss, and transfer loss need not require a full new search.
+2. Replacing the final predictor and changing feature-search feedback are different interventions.
+3. Archived end-to-end comparisons show transfer and task-dependent adaptation but mix feature, configuration, and search effects.
+4. Fixed-evaluator cross-evaluation tests whether the resulting programs are broadly stronger or compatible with a particular evaluator.
+5. Common-pool experiments examine utility agreement alongside repeat reliability and practical effect sizes.
+6. Low screening regret matters only relative to simple cost-matched alternatives. F cannot establish independent generalization or online-agent gains.
 
 **Current bounded answer:** existing evidence has not established a general requirement for TFM-specific relational feature search. This does not demonstrate universal interchangeability or prove adaptation unnecessary. Update the synthesis after E, retaining null or conflicting outcomes.
 

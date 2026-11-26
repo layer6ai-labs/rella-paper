@@ -7,11 +7,11 @@
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
 \usepackage{icml2027}
 \usepackage{amsmath,amssymb}
-\icmltitlerunning{Do TFMs Need Model-Specific Relational Feature Search?}
+\icmltitlerunning{Relational Feature Transferability for TFMs}
 \newcommand{\draftnote}[1]{\par\noindent\textbf{Draft note.} \emph{#1}\par}
 \begin{document}
 \twocolumn[
-\icmltitle{Do Tabular Foundation Models Need\\Model-Specific Relational Feature Search?}
+\icmltitle{Relational Feature Transferability for Tabular Foundation Models: Do We Need Model-Specific Search?}
 \begin{icmlauthorlist}
 \icmlauthor{Anonymous Authors}{anon}
 \end{icmlauthorlist}
@@ -21,15 +21,15 @@
 ]
 \printAffiliationsAndNotice{}
 \begin{abstract}
-Relational feature search couples the construction of a tabular representation to the model used to evaluate it. Tabular foundation models (TFMs) raise the question of whether this search must be tailored to the downstream predictor or whether features discovered with tree-based models transfer effectively. We study this question through end-to-end agent comparisons, controlled cross-evaluation of frozen feature programs, and common-pool analyses of feature-subset utility and evaluation reliability. We distinguish improvements due to replacing the predictor from those associated with changing the feature program, and distinguish ranking disagreement from repeat variability and practically meaningful performance differences. Preliminary evidence shows task-dependent adaptation benefits and no established general requirement for TFM-specific search; the final assessment will incorporate the fixed-evaluator cross-evaluation. A retrospective screening analysis further examines whether tree feedback can reduce target-model evaluations, without treating low validation regret as evidence of independent generalization.
+Tabular foundation models (TFMs) have become competitive predictors for tabular data, but applying them to relational databases requires extracting information across interconnected tables. Existing relational feature engineering systems provide a practical solution, yet it is unclear whether features discovered using conventional tree-based models remain effective for TFMs. We investigate relational feature transferability at three levels: agreement in feature-set utility, transfer of discovered feature programs, and the value of target-model-specific search. Our study combines archived agent pipelines on 21 relational prediction tasks, controlled cross-evaluation of frozen programs, and repeated evaluations of shared feature subsets across three tree models and three TFMs on six tasks. Preliminary results reveal task-dependent benefits from TFM-feedback search and limited evidence of reliable cross-family preference conflicts, although many candidate comparisons remain inconclusive. Retrospective screening further suggests that low transfer regret must be assessed against competitive random target-model evaluation and its cost. These findings motivate distinguishing model-dependent preferences from practical transfer losses and the need for additional search.
 \end{abstract}
-\draftnote{Outline and introduction draft, not a completed submission. Experiment E is required for the planned paper, but no E results are inserted here. G/H are optional extensions. Revise the abstract and synthesis after E is audited.}
+\draftnote{Revised title, abstract, introduction, and related work; not a completed submission. Experiment E is required for the planned paper, but no E results are inserted here. G/H are optional extensions. Revise the abstract and synthesis after E is audited.}
 \input{sections/introduction}
 \input{sections/study}
 \section*{Impact Statement}
 This work studies the evaluation and transfer of automatically generated relational features. Incorrect temporal availability assumptions or unsupported interpretations of model comparisons can lead to misleading conclusions. We document data boundaries, evaluation costs, and uncertainty to support appropriate use of these systems. Application-specific deployment risks are outside the scope of the present benchmark study.
 \section*{AI Disclosure Statement}
-Generative AI tools were used to assist with research brainstorming, experimental design discussions, and drafting this manuscript outline and introduction. These contributions require author review and verification. Before submission, the authors will update this statement to reflect actual code-generation, analysis, and writing assistance and the checks performed. LLM use within the experimental feature-search systems will be documented separately in the methodology.
+Generative AI tools were used to assist with research brainstorming, experimental design discussions, and drafting this manuscript outline, abstract, introduction, and related work. These contributions require author review and verification. Before submission, the authors will update this statement to reflect actual code-generation, analysis, and writing assistance and the checks performed. LLM use within the experimental feature-search systems will be documented separately in the methodology.
 \bibliography{references}
 \bibliographystyle{icml2027}
 \appendix
