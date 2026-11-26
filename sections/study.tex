@@ -1,0 +1,78 @@
+\section{Related Work}
+\label{sec:related}
+\draftnote{Expand three focused groups: relational prediction and feature programs; TFM prediction and context/representation dependence; evaluator transfer and multi-fidelity search. Start from RelBench, RelAgent, and TabPFN. Verify primary sources for the exact Kumo, TabPFN-v3, and TabICL-v2 versions before adding version-specific claims. Read adjacent agent papers before describing their methods. Do not claim surrogate screening or tree search is new.}
+
+\section{Problem and Study Design}
+\label{sec:design}
+\subsection{Relational Feature Programs and Evaluators}
+Let $P$ be a SQL feature program, $D$ a relational database, and $(e,t)$ an entity--prediction-time anchor. The materialized vector $\phi_P(D,e,t)$ must use only information available at $t$. An evaluator comprises a model $M$, configuration $c$, and legal labeled training/context set $L_s$ for paired seed $s$. Write
+\[
+Q_{M,c,s}(P;V)
+\]
+for its performance on evaluation partition $V$, oriented so larger is better. We use AUROC for classification and negative official normalized mean absolute error (NMAE) for regression. Raw differences from these metrics are never pooled.
+
+\subsection{Research Questions}
+\paragraph{RQ1: Transfer and adaptation.}
+How well do tree-searched programs transfer to a TFM, and what additional value is observed after TFM-feedback search?
+\paragraph{RQ2: Evaluator--program interaction.}
+When downstream settings are fixed, does the relative utility of the two archived programs depend on the evaluator?
+\paragraph{RQ3: Agreement, reliability, and screening.}
+Do common candidate subsets receive consistent evaluations across models, and can tree feedback retain strong TFM candidates at lower modeled evaluation cost?
+
+\subsection{Protocols and Evidence Boundaries}
+\draftnote{Add a protocol table: A/B use 21 archived task pairs with historical configurations; E uses their legal completed subset with fixed LightGBM/Kumo settings and three paired seeds; C/D/F use six tasks, four databases, 30 common 25-feature subsets, six models, and three paired repeats. A includes historical final test reports; C/D/E/F are development/validation evidence. Disclose validation reuse, source lineage, preprocessing, context sizes, label maturity, PIT normalization, exclusions, and hardware.}
+
+\section{Feature Transfer and Target-Model Adaptation}
+\label{sec:transfer}
+\subsection{End-to-End Pipeline Comparison (A)}
+\draftnote{Report the original tree pipeline, tree-searched features with Kumo, and Kumo-feedback pipeline. Separate classification/regression, task wins, mean/median effects, and large losses. The existing notebook reports target-feedback wins on 15/21 tasks against transferred features, but nearly tied classification mean AUROC. Historical configurations, search runs, training limits, and PIT checks prevent causal feature attribution.}
+\subsection{What Changes in the Programs? (B)}
+\draftnote{Use feature counts, query counts, temporal windows, and categorical handling as descriptive context. Distinguish declared from materialized columns. Larger programs do not establish a TFM-specific need. Put detailed program inventories in the appendix.}
+
+\section{Controlled Cross-Evaluation of Frozen Programs (E)}
+\label{sec:cross}
+\subsection{Matched Evaluation Matrix}
+\begin{table}[t]
+\caption{Experiment E compares complete frozen programs under a shared configuration within each evaluator. Scores remain open until execution and audit.}
+\label{tab:cross}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Feature source & LightGBM & Kumo \\
+\midrule
+Tree-feedback search & E1 & E2 \\
+TFM-feedback search & E3 & E4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+For a task and paired seed, define
+\begin{align}
+\Delta_M &= Q_{M,c_M,s}(P_{\mathrm{TFM}};V)
+             - Q_{M,c_M,s}(P_{\mathrm{tree}};V),\\
+I &= \Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}.
+\end{align}
+A positive interaction $I$ does not by itself establish opposite preferences. Consistently positive deltas for both evaluators support broadly stronger programs under these conditions; practically meaningful deltas with opposite signs provide more direct evidence of evaluator-specific compatibility.
+\subsection{Results and Interpretation}
+\draftnote{Required result slot: insert completed E, not hypothetical scores. Report per-seed results, paired deltas, interaction, practical thresholds, and unchanged versus PIT-normalized program cohorts. The fixed context/configurations define this estimand, not best-tuned performance. Relate E to A without subtracting numbers across incompatible protocols. A single archived search cannot identify the causal effect of feedback choice.}
+
+\section{Common-Pool Utility Agreement and Screening}
+\label{sec:agreement}
+\subsection{Cross-Model Agreement and Repeat Reliability (C)}
+\draftnote{Report task-level Spearman matrices beside within-model repeat reliability. Name all three tree and three TFM evaluators. Define reliable reversal and its denominator: zero cross-family reversals among 1,231 jointly reliable comparisons, with only 5.24 percent reliable coverage of eligible cross-family comparisons. Comparisons are dependent; lack of detected reversal is not equivalence.}
+\subsection{Shared Signals and Strong-Candidate Rankings (D)}
+\draftnote{Describe the Stack activity-coverage diagnostic and global versus top-candidate rankings. Label selected-top-subset and signal explanations post hoc. Range restriction can reduce correlation. Put extensive panels in the appendix.}
+\subsection{Retrospective Tree-to-TFM Screening (F)}
+For shortlist $\mathcal{S}_K$ formed by tree scores from candidate pool $\mathcal{P}$, report finite-pool validation regret
+\[
+R(K)=\max_{P\in\mathcal{P}}Q_{\mathrm{TFM}}(P;V)
+      -\max_{P\in\mathcal{S}_K}Q_{\mathrm{TFM}}(P;V).
+\]
+\draftnote{Distinguish exact hit, near-optimal recall, regret, and same-cost advantage. Verify detailed F artifacts before final numbers. Small regret alone is insufficient: random evaluation already falls within practical tolerance frequently. Compare against same-K and same-cost random TFM evaluation. Summed recorded evaluation times are a serial cost model, not actual multi-GPU elapsed time or full SQL/LLM search cost. Seed rotations reuse validation labels. No independent screening or online-agent claim.}
+
+\section{Discussion and Limitations}
+\label{sec:discussion}
+\draftnote{Synthesize after E. Distinguish predictor replacement, generally stronger programs, evaluator-specific compatibility, and configuration effects. Discuss limited reliable coverage, validation reuse, program legality, search randomness, database dependence, candidate-pool restriction, and cost accounting. G would confirm a screening policy on a separate temporal partition; H would assess independent search variability. Neither is required for this version. Batch surrogate screening and beam/tree search remain future hypotheses, not implemented contributions.}
+
+\section{Conclusion}
+\label{sec:conclusion}
+\draftnote{Answer the title with task/configuration-qualified evidence from A+C/D+E. Failure to establish general necessity is not proof that model-specific search is unnecessary. Include F as a practical implication only at the strength supported by its retrospective controls.}

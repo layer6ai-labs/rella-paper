@@ -1,0 +1,39 @@
+% Select main.tex as the Overleaf main document.
+\documentclass{article}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2027}
+\usepackage{amsmath,amssymb}
+\icmltitlerunning{Do TFMs Need Model-Specific Relational Feature Search?}
+\newcommand{\draftnote}[1]{\par\noindent\textbf{Draft note.} \emph{#1}\par}
+\begin{document}
+\twocolumn[
+\icmltitle{Do Tabular Foundation Models Need\\Model-Specific Relational Feature Search?}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlkeywords{relational learning, tabular foundation models, feature engineering, LLM agents}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+\begin{abstract}
+Relational feature search couples the construction of a tabular representation to the model used to evaluate it. Tabular foundation models (TFMs) raise the question of whether this search must be tailored to the downstream predictor or whether features discovered with tree-based models transfer effectively. We study this question through end-to-end agent comparisons, controlled cross-evaluation of frozen feature programs, and common-pool analyses of feature-subset utility and evaluation reliability. We distinguish improvements due to replacing the predictor from those associated with changing the feature program, and distinguish ranking disagreement from repeat variability and practically meaningful performance differences. Preliminary evidence shows task-dependent adaptation benefits and no established general requirement for TFM-specific search; the final assessment will incorporate the fixed-evaluator cross-evaluation. A retrospective screening analysis further examines whether tree feedback can reduce target-model evaluations, without treating low validation regret as evidence of independent generalization.
+\end{abstract}
+\draftnote{Outline and introduction draft, not a completed submission. Experiment E is required for the planned paper, but no E results are inserted here. G/H are optional extensions. Revise the abstract and synthesis after E is audited.}
+\input{sections/introduction}
+\input{sections/study}
+\section*{Impact Statement}
+This work studies the evaluation and transfer of automatically generated relational features. Incorrect temporal availability assumptions or unsupported interpretations of model comparisons can lead to misleading conclusions. We document data boundaries, evaluation costs, and uncertainty to support appropriate use of these systems. Application-specific deployment risks are outside the scope of the present benchmark study.
+\section*{AI Disclosure Statement}
+Generative AI tools were used to assist with research brainstorming, experimental design discussions, and drafting this manuscript outline and introduction. These contributions require author review and verification. Before submission, the authors will update this statement to reflect actual code-generation, analysis, and writing assistance and the checks performed. LLM use within the experimental feature-search systems will be documented separately in the methodology.
+\bibliography{references}
+\bibliographystyle{icml2027}
+\appendix
+\section{Reproducibility and Supplementary Analyses}
+\label{app:reproducibility}
+\draftnote{Include source-program and checkpoint hashes, task revisions, exact configurations, legal-context selection, per-seed scores, failure/exclusion logs, and full task-level figures. Remove identifying repository links from the anonymous submission.}
+\end{document}
