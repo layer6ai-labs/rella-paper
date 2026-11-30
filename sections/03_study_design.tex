@@ -1,0 +1,19 @@
+\section{Problem and Study Design}
+\label{sec:design}
+\subsection{Relational Feature Programs and Evaluators}
+Let $P$ be a SQL feature program, $D$ a relational database, and $(e,t)$ an entity--prediction-time anchor. The materialized vector $\phi_P(D,e,t)$ must use only information available at $t$. An evaluator comprises a model $M$, configuration $c$, and legal labeled training/context set $L_s$ for paired seed $s$. Write
+\[
+Q_{M,c,s}(P;V)
+\]
+for its performance on evaluation partition $V$, oriented so larger is better. We use AUROC for classification and negative official normalized mean absolute error (NMAE) for regression. Raw differences from these metrics are never pooled.
+
+\subsection{Research Questions}
+\paragraph{RQ1: Transfer and adaptation.}
+How well do tree-searched programs transfer to a TFM, and what additional value is observed after TFM-feedback search?
+\paragraph{RQ2: Evaluator--program interaction.}
+When downstream settings are fixed, does the relative utility of the two archived programs depend on the evaluator?
+\paragraph{RQ3: Agreement, reliability, and screening.}
+Do common candidate subsets receive consistent evaluations across models, and can tree feedback retain strong TFM candidates at lower modeled evaluation cost?
+
+\subsection{Protocols and Evidence Boundaries}
+\draftnote{Add a protocol table: A/B use 21 archived task pairs with historical configurations; E uses their legal completed subset with fixed LightGBM/Kumo settings and three paired seeds; C/D/F use six tasks, four databases, 30 common 25-feature subsets, six models, and three paired repeats. A includes historical final test reports; C/D/E/F are development/validation evidence. Disclose validation reuse, source lineage, preprocessing, context sizes, label maturity, PIT normalization, exclusions, and hardware.}

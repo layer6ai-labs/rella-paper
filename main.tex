@@ -25,8 +25,14 @@
 Tabular foundation models (TFMs) have become competitive predictors for tabular data, but applying them to relational databases requires extracting information across interconnected tables. Existing relational feature engineering systems provide a practical solution, yet it is unclear whether features discovered for conventional tree-based models remain effective for TFMs. We investigate relational feature transferability at three levels: agreement in feature-set utility, transfer of discovered feature programs, and the value of target-model-specific search. Our study combines archived agent pipelines on 21 relational prediction tasks, controlled cross-evaluation of frozen programs, and repeated evaluations of shared feature subsets across three tree models and three TFMs on six tasks. Preliminary results reveal task-dependent benefits from TFM-feedback search and limited evidence of reliable cross-family preference conflicts, although many candidate comparisons remain inconclusive. Retrospective screening further suggests that low transfer regret must be assessed against competitive random target-model evaluation and its cost. These findings motivate distinguishing model-dependent preferences from practical transfer losses and the need for additional search.
 \end{abstract}
 
-\input{sections/introduction}
-\input{sections/study}
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_study_design}
+\input{sections/04_feature_transfer}
+\input{sections/05_feature_preference}
+\input{sections/06_feature_search}
+\input{sections/07_discussions}
+\input{sections/08_conclusions}
 \section*{Impact Statement}
 This work studies the evaluation and transfer of automatically generated relational features. Incorrect temporal availability assumptions or unsupported interpretations of model comparisons can lead to misleading conclusions. We document data boundaries, evaluation costs, and uncertainty to support appropriate use of these systems. Application-specific deployment risks are outside the scope of the present benchmark study.
 \section*{AI Disclosure Statement}

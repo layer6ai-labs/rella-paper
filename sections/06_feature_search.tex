@@ -1,0 +1,14 @@
+
+\section{Common-Pool Utility Agreement and Screening}
+\label{sec:agreement}
+\subsection{Cross-Model Agreement and Repeat Reliability (C)}
+\draftnote{Report task-level Spearman matrices beside within-model repeat reliability. Name all three tree and three TFM evaluators. Define reliable reversal and its denominator: zero cross-family reversals among 1,231 jointly reliable comparisons, with only 5.24 percent reliable coverage of eligible cross-family comparisons. Comparisons are dependent; lack of detected reversal is not equivalence.}
+\subsection{Shared Signals and Strong-Candidate Rankings (D)}
+\draftnote{Describe the Stack activity-coverage diagnostic and global versus top-candidate rankings. Label selected-top-subset and signal explanations post hoc. Range restriction can reduce correlation. Put extensive panels in the appendix.}
+\subsection{Retrospective Tree-to-TFM Screening (F)}
+For shortlist $\mathcal{S}_K$ formed by tree scores from candidate pool $\mathcal{P}$, report finite-pool validation regret
+\[
+R(K)=\max_{P\in\mathcal{P}}Q_{\mathrm{TFM}}(P;V)
+      -\max_{P\in\mathcal{S}_K}Q_{\mathrm{TFM}}(P;V).
+\]
+\draftnote{Distinguish exact hit, near-optimal recall, regret, and same-cost advantage. Verify detailed F artifacts before final numbers. Small regret alone is insufficient: random evaluation already falls within practical tolerance frequently. Compare against same-K and same-cost random TFM evaluation. Summed recorded evaluation times are a serial cost model, not actual multi-GPU elapsed time or full SQL/LLM search cost. Seed rotations reuse validation labels. No independent screening or online-agent claim.}

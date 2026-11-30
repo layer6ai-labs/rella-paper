@@ -1,0 +1,25 @@
+\section{Controlled Cross-Evaluation of Frozen Programs (E)}
+\label{sec:cross}
+\subsection{Matched Evaluation Matrix}
+\begin{table}[t]
+\caption{Experiment E compares complete frozen programs under a shared configuration within each evaluator. Scores remain open until execution and audit.}
+\label{tab:cross}
+\centering
+\begin{tabular}{lcc}
+\toprule
+Feature source & LightGBM & Kumo \\
+\midrule
+Tree-feedback search & E1 & E2 \\
+TFM-feedback search & E3 & E4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+For a task and paired seed, define
+\begin{align}
+\Delta_M &= Q_{M,c_M,s}(P_{\mathrm{TFM}};V)
+             - Q_{M,c_M,s}(P_{\mathrm{tree}};V),\\
+I &= \Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}.
+\end{align}
+A positive interaction $I$ does not by itself establish opposite preferences. Consistently positive deltas for both evaluators support broadly stronger programs under these conditions; practically meaningful deltas with opposite signs provide more direct evidence of evaluator-specific compatibility.
+\subsection{Results and Interpretation}
+\draftnote{Required result slot: insert completed E, not hypothetical scores. Report per-seed results, paired deltas, interaction, practical thresholds, and unchanged versus PIT-normalized program cohorts. The fixed context/configurations define this estimand, not best-tuned performance. Relate E to A without subtracting numbers across incompatible protocols. A single archived search cannot identify the causal effect of feedback choice.}
