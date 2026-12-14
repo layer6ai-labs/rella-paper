@@ -1,14 +1,62 @@
+\section{Can Trees Screen Candidates for TFMs?}
+\label{sec:screening}
 
-\section{Common-Pool Utility Agreement and Screening}
-\label{sec:agreement}
-\subsection{Cross-Model Agreement and Repeat Reliability (C)}
-\draftnote{Report task-level Spearman matrices beside within-model repeat reliability. Name all three tree and three TFM evaluators. Define reliable reversal and its denominator: zero cross-family reversals among 1,231 jointly reliable comparisons, with only 5.24 percent reliable coverage of eligible cross-family comparisons. Comparisons are dependent; lack of detected reversal is not equivalence.}
-\subsection{Shared Signals and Strong-Candidate Rankings (D)}
-\draftnote{Describe the Stack activity-coverage diagnostic and global versus top-candidate rankings. Label selected-top-subset and signal explanations post hoc. Range restriction can reduce correlation. Put extensive panels in the appendix.}
-\subsection{Retrospective Tree-to-TFM Screening (F)}
-For shortlist $\mathcal{S}_K$ formed by tree scores from candidate pool $\mathcal{P}$, report finite-pool validation regret
-\[
-R(K)=\max_{P\in\mathcal{P}}Q_{\mathrm{TFM}}(P;V)
-      -\max_{P\in\mathcal{S}_K}Q_{\mathrm{TFM}}(P;V).
-\]
-\draftnote{Distinguish exact hit, near-optimal recall, regret, and same-cost advantage. Verify detailed F artifacts before final numbers. Small regret alone is insufficient: random evaluation already falls within practical tolerance frequently. Compare against same-K and same-cost random TFM evaluation. Summed recorded evaluation times are a serial cost model, not actual multi-GPU elapsed time or full SQL/LLM search cost. Seed rotations reuse validation labels. No independent screening or online-agent claim.}
+A tree can be a useful proxy even if it chooses the wrong winner, provided that its shortlist contains a strong candidate for the target model. For RQ3 we replay the 3,240 primary evaluations from Section~\ref{sec:agreement}. The replay holds the pool fixed. It cannot measure how feedback changes subsequent proposals.
+
+\subsection{Shortlists and Direct Evaluation}
+
+For each tree and target TFM $M$, we rank the pool $\mathcal P$ of 30 subsets by the tree's mean validation utility, breaking ties by subset index. We evaluate the top $K$ candidates $\mathcal S_K$ with $M$. The loss relative to evaluating the entire pool with $M$ is the finite-pool validation regret
+\begin{equation}
+R_M(K)=\max_{P\in\mathcal P}\bar Q_M(P)
+       -\max_{P\in\mathcal S_K}\bar Q_M(P).
+\end{equation}
+An exact hit has zero regret. A shortlist succeeds within tolerance if $R_M(K)\leq\epsilon$, even if it misses the exact winner.
+
+\paragraph{Same number of target evaluations.}
+For a uniform sample of $K$ candidates without replacement, order the target utilities $q_1\geq\cdots\geq q_{30}$. The best sampled rank is $j$ if we draw candidate $j$ and $K-1$ of the $30-j$ that follow it. This gives exact expected regret
+\begin{equation}
+\mathbb E[R_{\mathrm{random}}(K)]
+=\sum_{j=1}^{31-K}(q_1-q_j)
+  \frac{\binom{30-j}{K-1}}{\binom{30}{K}}.
+\end{equation}
+If $m$ candidates are within $\epsilon$ of the best score, the probability of success is $1-\binom{30-m}{K}/\binom{30}{K}$.
+
+\paragraph{Same evaluation time.}
+A second baseline spends the screening budget directly on the TFM. For each tree--target pair we sum recorded wall times for all 90 tree evaluations and the $3K$ shortlisted TFM evaluations. For each of 10,000 random orderings (seed 120019) we take the longest prefix that fits this budget, charging all three repeats per candidate. This allows a fast TFM to evaluate more than $K$ candidates when screening is expensive.
+
+We sum elapsed times for CPU trees and GPU TFMs (two H100 workers, four CPU threads each). This serial estimate includes model fitting, prediction and scoring. It excludes shared data preparation, parallel scheduling and candidate generation. It measures neither monetary cost nor end-to-end search time.
+
+\begin{table}[t]
+\caption{Validation regret in $10^{-3}$ metric units (lower is better). Random baselines match the shortlist size or total evaluation time. Cost is the tree strategy's time relative to evaluating all 30 candidates with the target TFM. Each metric averages nine tree--TFM pairs within task and gives equal weight to its three databases.}
+\label{tab:screening}
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}rrrrr@{}}
+\toprule
+ & Tree & \multicolumn{2}{c}{Random TFM} & Relative \\
+\cmidrule(lr){3-4}
+$K$ & shortlist & Same $K$ & Same time & cost \\
+\midrule
+\multicolumn{5}{@{}l}{Classification, AUROC loss} \\
+3  & 0.583 & 0.969 & 0.750 & 14.5\% \\
+5  & 0.465 & 0.569 & 0.475 & 21.1\% \\
+10 & 0.288 & 0.241 & 0.210 & 37.7\% \\
+15 & 0.209 & 0.120 & 0.105 & 54.4\% \\
+\midrule
+\multicolumn{5}{@{}l}{Regression, excess NMAE} \\
+3  & 1.218 & 2.637 & 1.556 & 24.7\% \\
+5  & 0.340 & 1.824 & 1.070 & 31.8\% \\
+10 & 0.286 & 1.014 & 0.552 & 48.3\% \\
+15 & 0.229 & 0.614 & 0.284 & 64.9\% \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{When Does Screening Help?}
+
+At $K=5$, tree screening stays within tolerance for all 54 task--tree--TFM combinations. This is a weak test of screening quality on these pools. For seven of the 18 task--TFM combinations, \emph{all 30} candidates are within tolerance. A random shortlist of five already succeeds with probability 99.1\% on classification and 99.9\% on regression, averaged within each metric.
+
+\paragraph{Regret at equal cost.} At $K=5$, tree screening improves on equal-time random evaluation by only 0.00001 AUROC (Table~\ref{tab:screening}). At $K=10$ and 15, spending the time directly on random TFM evaluations yields lower classification regret. For regression at $K=5$, tree screening reduces mean regret from 0.00107 to 0.00034 NMAE. Tree shortlists contain an exact winner for all nine model pairs on each of F1 driver position and H\&M item sales, but for none on Amazon user LTV. On that task their mean regret exceeds the equal-time baseline (0.00102 versus 0.00064).
+
+As a sensitivity check, we rank by two tree seeds and use the remaining seed for both target scores and the full-pool reference. All 162 combinations across the three rotations still meet the margin at $K=5$. The rotations reuse the same validation labels. The small regrets therefore describe the current pool. Whether screening retains its advantage on later data remains open.

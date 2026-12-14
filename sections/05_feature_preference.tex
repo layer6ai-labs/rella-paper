@@ -1,25 +1,73 @@
-\section{Controlled Cross-Evaluation of Frozen Programs (E)}
+\section{Transfer of Agent-Discovered Programs}
+\label{sec:transfer}
+
+If a TFM gains from a program discovered with its own feedback (RQ2), the new program might also help a tree. We evaluate both programs with both predictors to distinguish broadly useful changes from changes that reverse their preferences.
+
+\subsection{From Search Archives to Matched Comparisons}
+
+We recover two programs per task from searches using RelAgent \citep{huang2026relagent}. A tree-based search selected $P_T$ using validation feedback from a choice of seven tree learners. A second search selected $P_K$ using Kumo Large. Both used GPT-5.2. The Kumo agent could vary the SQL, context size and sampling, categorical annotations, and regression summary over up to 60 turns. We freeze the selected SQL before cross-evaluation.
+
+The archived runs evaluating $P_T$ and $P_K$ with Kumo record different dataset revisions on 18 of 21 tasks. Their context policies vary, and some tree programs access user profiles before the recorded join date. We therefore use the archive to identify programs, exclude historical test scores, and compare the programs on a single revision.
+
+\paragraph{Availability audit.}
+We run the original SQL separately for each anchor time against views of dated tables restricted to earlier events. For Event friendships we require both endpoints to have joined and assume the undated edge is then observable. We treat undated catalog attributes as static. We materialize each matrix twice to check row alignment and numerical reproducibility. These restrictions change the information available to the original SQL, so the results describe the programs under a shared availability policy.
+
+The audit identified six tasks where at least one program uses a mutable field without a historical version. These include Stack profiles and post contents, and Trial enrollment or compliance fields. We omit these six pairs throughout, even though an exploratory extension scored them assuming snapshot availability. This leaves nine classification and six regression tasks across five databases. In contrast, the Stack subsets in Section~\ref{sec:agreement} use dated activity and avoid the affected fields.
+
+\paragraph{Program size.}
+On 12 of these 15 tasks, $P_K$ produces more columns than $P_T$. The respective medians are 74 and 44 materialized columns, from nine and seven SQL queries. These differences in width could contribute to gains shared by several predictors.
+
+\subsection{Holding the Evaluator Fixed}
 \label{sec:cross}
-\subsection{Matched Evaluation Matrix}
+
+Crossing two programs with LightGBM and Kumo on 15 tasks and three seeds gives 180 primary evaluations. We verify that the ordered training rows and labels match across all four cells within each task and seed. We fix LightGBM at 300 rounds, 31 leaves and a learning rate of 0.05. Kumo uses 16 ensemble members, the shared context, prediction batches of 1,024 and the regression median. We infer categorical columns from data types and keep each evaluator's native preprocessing. We discard the search-time model settings and do no per-program tuning.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/program-transfer.pdf}
+\caption{Change in validation utility from switching programs with each evaluator fixed. Markers show the mean and lines the range over three paired seeds. Shading marks the practical margin around zero. Positive values favor $P_K$. Only the two F1 tasks in bold show opposing preferences beyond the margins at every seed.}
+\label{fig:program-transfer}
+\end{figure*}
+
+For evaluator $M$ and seed $s$, define
+\begin{align}
+\Delta_{M,s} &= Q_{M,s}(P_K)-Q_{M,s}(P_T), \\
+I_s &= \Delta_{\mathrm{Kumo},s}-\Delta_{\mathrm{LightGBM},s}.
+\end{align}
+A positive interaction $I_s$ means the change favors Kumo more than LightGBM. Both models could still prefer the same program. We therefore examine the signs and magnitudes of both changes on every task.
+
 \begin{table}[t]
-\caption{Experiment E compares complete frozen programs under a shared configuration within each evaluator. Scores remain open until execution and audit.}
+\caption{Validation scores for programs selected with tree ($P_T$) or Kumo ($P_K$) feedback. We average seeds within task and tasks within metric. Positive utility changes and wins favor $P_K$.}
 \label{tab:cross}
 \centering
-\begin{tabular}{lcc}
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
 \toprule
-Feature source & LightGBM & Kumo \\
+Evaluator & $P_T$ & $P_K$ & Mean $\Delta$ & Wins \\
 \midrule
-Tree-feedback search & E1 & E2 \\
-TFM-feedback search & E3 & E4 \\
+\multicolumn{5}{@{}l}{Classification, AUROC $\uparrow$} \\
+LightGBM  & 0.7247 & 0.7301 & $+0.0055$ & 5/9 \\
+Kumo      & 0.7644 & 0.7706 & $+0.0062$ & 8/9 \\
+CatBoost  & 0.7461 & 0.7510 & $+0.0049$ & 6/9 \\
+TabPFN-v3 & 0.7594 & 0.7641 & $+0.0047$ & 8/9 \\
+\midrule
+\multicolumn{5}{@{}l}{Regression, NMAE $\downarrow$} \\
+LightGBM  & 0.3220 & 0.3216 & $+0.0004$ & 2/6 \\
+Kumo      & 0.2426 & 0.2301 & $+0.0125$ & 4/6 \\
+CatBoost  & 0.2920 & 0.2945 & $-0.0024$ & 4/6 \\
+TabPFN-v3 & 0.2415 & 0.2389 & $+0.0026$ & 4/6 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \end{table}
-For a task and paired seed, define
-\begin{align}
-\Delta_M &= Q_{M,c_M,s}(P_{\mathrm{TFM}};V)
-             - Q_{M,c_M,s}(P_{\mathrm{tree}};V),\\
-I &= \Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}.
-\end{align}
-A positive interaction $I$ does not by itself establish opposite preferences. Consistently positive deltas for both evaluators support broadly stronger programs under these conditions; practically meaningful deltas with opposite signs provide more direct evidence of evaluator-specific compatibility.
-\subsection{Results and Interpretation}
-\draftnote{Required result slot: insert completed E, not hypothetical scores. Report per-seed results, paired deltas, interaction, practical thresholds, and unchanged versus PIT-normalized program cohorts. The fixed context/configurations define this estimand, not best-tuned performance. Relate E to A without subtracting numbers across incompatible protocols. A single archived search cannot identify the causal effect of feedback choice.}
+
+\paragraph{Gains often transfer.}
+Kumo favors $P_K$ on 12 of 15 tasks by mean utility, with seven gains above the margin at every seed. LightGBM favors $P_K$ on seven tasks, with two gains above the margin at every seed. Both models improve on six tasks. For instance, on Event user repeat, $P_K$ raises AUROC by 0.0152 for Kumo and 0.0399 for LightGBM. Averaged over classification tasks, the gains are similar, with a mean interaction of $+0.0008$ AUROC. For regression, Kumo reduces NMAE by 0.0125 compared with 0.0004 for LightGBM, giving a mean interaction of $+0.0121$. On H\&M item sales alone, the reduction for Kumo ranges from 0.0117 to 0.0868 across seeds.
+
+\paragraph{When does the preferred program change?}
+On six tasks Kumo favors $P_K$ and LightGBM favors $P_T$ by mean utility. Only F1 driver position and driver top three clear both margins in opposite directions on all repeats (Figure~\ref{fig:program-transfer}). On driver position, switching to $P_K$ lowers Kumo's NMAE by 0.0195 and raises LightGBM's by 0.0109. On driver top three, the AUROC changes are $+0.0103$ and $-0.0071$. The two tasks share a database and fit fully in context. All seeds therefore reuse the same rows within each task. On driver position the switch increases width from 35 to 73 columns. Agreement on subsets of a common pool in Section~\ref{sec:agreement} need not extend to this larger change in representation.
+
+\paragraph{Does the pattern extend to other models?}
+We add 180 evaluations of the same programs with CatBoost (200 rounds, depth six) and TabPFN-v3 (eight members, regression median). TabPFN favors $P_K$ on 12 tasks and CatBoost on ten (Table~\ref{tab:cross}). The average regression gain for TabPFN is smaller than for Kumo even though both favor $P_K$ on four of six regression tasks. CatBoost even favors $P_K$ on four regression tasks while its mean NMAE rises by 0.0024.
+
+We also give each database equal weight, averaging wins across the two models per family and tasks within each database. The resulting win rate for $P_K$ is 83.3\% for TFMs and 57.5\% for trees. The gap ranges from $-12.5$ percentage points on Amazon to $+66.7$ on F1. Five databases and a single pair of searches per task leave the effect of search randomness unresolved.

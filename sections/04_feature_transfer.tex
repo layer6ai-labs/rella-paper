@@ -1,7 +1,52 @@
+\section{How Well Do Feature Rankings Transfer?}
+\label{sec:agreement}
 
-\section{Feature Transfer and Target-Model Adaptation}
-\label{sec:transfer}
-\subsection{End-to-End Pipeline Comparison (A)}
-\draftnote{Report the original tree pipeline, tree-searched features with Kumo, and Kumo-feedback pipeline. Separate classification/regression, task wins, mean/median effects, and large losses. The existing notebook reports target-feedback wins on 15/21 tasks against transferred features, but nearly tied classification mean AUROC. Historical configurations, search runs, training limits, and PIT checks prevent causal feature attribution.}
-\subsection{What Changes in the Programs? (B)}
-\draftnote{Use feature counts, query counts, temporal windows, and categorical handling as descriptive context. Distinguish declared from materialized columns. Larger programs do not establish a TFM-specific need. Put detailed program inventories in the appendix.}
+To measure preference agreement (RQ1), we give every evaluator the same candidates. This removes a source of ambiguity in comparing the outputs of two searches, where one agent may never have proposed a feature that the other selected.
+
+\begin{table*}[t]
+\caption{Ranking agreement and repeat reliability on validation. Between-model entries average Spearman correlations across three tree pairs, three TFM pairs, or nine cross-family pairs. Within-model entries average over seed pairs and then models. The last column counts subset comparisons with reliable preferences for both a tree and a TFM, out of 3,915 per task.}
+\label{tab:agreement}
+\centering
+\small
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrrr@{}}
+\toprule
+ & & \multicolumn{3}{c}{Between models} & \multicolumn{2}{c}{Within model} & Jointly \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Database & Task & Trees & TFMs & Cross-family & Trees & TFMs & reliable \\
+\midrule
+Amazon & User churn      & 0.696 & 0.562 &  0.312 & 0.404 & 0.635 & 6 \\
+H\&M   & User churn      & 0.309 & 0.470 & $-0.036$ & 0.165 & 0.189 & 0 \\
+Stack  & User engagement & 0.643 & 0.945 &  0.633 & 0.264 & 0.937 & 455 \\
+\midrule
+Amazon & User LTV        & 0.754 & 0.118 & $-0.150$ & 0.112 & 0.253 & 0 \\
+F1     & Driver position & 0.797 & 0.642 &  0.609 & 0.912 & 0.952 & 147 \\
+H\&M   & Item sales      & 0.808 & 0.824 &  0.815 & 0.823 & 0.866 & 623 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
+\subsection{A Common Pool of Relational Features}
+
+We choose six tasks with auditable event histories across four databases (Table~\ref{tab:agreement}). For each task, we construct 50 features independently of the evaluators. We compute eight statistics over five trailing windows and one earlier interval, then add the prediction month and weekday. For example, the H\&M pool summarizes purchases and sales channels, while the F1 pool uses historical starting grids. Our agreement estimates are conditional on these SQL templates.
+
+We draw 15 random 25-column subsets (seed 120017) and include each complement, yielding 30 distinct candidates. Every column occurs in exactly 15 candidates. We evaluate each subset alone, preserving a common column order. We fixed the number of pairs using pilot runtimes before comparing scores. Overlap between subsets makes their utilities dependent.
+
+We compare LightGBM, XGBoost, and CatBoost with TabPFN-v3, TabICL-v2 \citep{qu2026tabicl}, and NVIDIA Kumo Tabular Large \citep{qu2026kumo}, abbreviated Kumo. Each tree model uses 300 boosting rounds at a learning rate of 0.05. TabPFN and TabICL use eight ensemble members each and Kumo uses 16. For regression, TabPFN uses the predictive mean, Kumo the median, and TabICL its native point prediction. The six tasks, 30 subsets, six evaluators, and three repeats yield 3,240 primary evaluations. We reserve 432 further evaluations for a window swap and nested subsets of 12 and 37 columns per task. All 3,672 evaluations completed.
+
+\subsection{Ranking Agreement and Repeat Reliability}
+
+For each task, we compute Spearman's $\rho$ between two models' rankings of the 30 subsets by $\bar Q$. We compare this with \emph{repeat reliability}, the rank correlation between two seeds of the same model. The latter captures how much the ordering changes when we vary the context sample and model randomness together.
+
+On H\&M item sales, cross-family agreement ($0.815$) is close to agreement within either family. On the same database's user churn task, cross-family agreement falls to $-0.036$. Both families have low repeat reliability on churn. On Amazon user lifetime value (LTV), average cross-family agreement is also negative. Yet LightGBM's mean correlation with itself across seeds is $-0.208$, and TabPFN's is only $0.188$. Such rankings provide weak evidence about persistent differences in model preferences.
+
+\paragraph{How often do preferences reverse?}
+Each task yields $\binom{30}{2}=435$ subset pairs for each of nine tree--TFM pairs. A reliable reversal requires opposite reliable preferences for the same two subsets. Of 23,490 comparisons, only 1,231 (5.24\%) meet the reliability criterion for both models. All 1,231 agree in direction. H\&M item sales and Stack engagement account for 1,078 of them, while two tasks contribute none. In the window control, we replace the shortest window of one statistic with its longest, holding 24 columns fixed. None of the 36 task--model combinations shows a reliable preference.
+
+\paragraph{Sensitivity to the margin.}
+Keeping the three-repeat rule, we recompute the counts at smaller margins as a post hoc check. Halving both margins yields 20 reversals among 2,865 jointly reliable comparisons. Requiring only a consistent sign yields 1,668 reversals among 9,091. Thus disagreements can persist across seeds, but few clear even half the original margins. The changing denominators matter because stricter margins also change which tasks contribute evidence.
+
+\subsection{What Drives Agreement on Stack?}
+
+A post hoc analysis suggests that the models share a simple activity signal. In the full pool, 78\% of validation rows have zero counts throughout. The future engagement rate is 0.95\% for these rows and 9.40\% for the rest. For each subset, we score a user by whether \emph{any} selected relational count is nonzero. Across subsets, this binary rule's validation AUROC has Pearson correlations of 0.989, 0.969, and 0.989 with the AUROCs of TabPFN, TabICL, and Kumo, respectively.
+
+Agreement weakens when we restrict attention to strong candidates. For TabPFN and TabICL, Spearman's $\rho$ falls from 0.928 over all 30 subsets to 0.018 among the ten with highest average AUROC across the three TFMs. Selecting on these same scores restricts their range and can amplify noise. Global agreement alone cannot tell us how costly it is to choose among close contenders.

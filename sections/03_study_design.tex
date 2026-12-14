@@ -1,19 +1,43 @@
 \section{Problem and Study Design}
 \label{sec:design}
-\subsection{Relational Feature Programs and Evaluators}
-Let $P$ be a SQL feature program, $D$ a relational database, and $(e,t)$ an entity--prediction-time anchor. The materialized vector $\phi_P(D,e,t)$ must use only information available at $t$. An evaluator comprises a model $M$, configuration $c$, and legal labeled training/context set $L_s$ for paired seed $s$. Write
-\[
-Q_{M,c,s}(P;V)
-\]
-for its performance on evaluation partition $V$, oriented so larger is better. We use AUROC for classification and negative official normalized mean absolute error (NMAE) for regression. Raw differences from these metrics are never pooled.
 
-\subsection{Research Questions}
-\paragraph{RQ1: Transfer and adaptation.}
-How well do tree-searched programs transfer to a TFM, and what additional value is observed after TFM-feedback search?
-\paragraph{RQ2: Evaluator--program interaction.}
-When downstream settings are fixed, does the relative utility of the two archived programs depend on the evaluator?
-\paragraph{RQ3: Agreement, reliability, and screening.}
-Do common candidate subsets receive consistent evaluations across models, and can tree feedback retain strong TFM candidates at lower modeled evaluation cost?
+Two predictors can rank most feature sets alike but disagree about which is best. Conversely, different winners can have almost identical utility. We measure ranking agreement (RQ1), the change in predictive utility when transferring a complete program (RQ2), and the value of using one predictor to screen candidates for another (RQ3) separately.
 
-\subsection{Protocols and Evidence Boundaries}
-\draftnote{Add a protocol table: A/B use 21 archived task pairs with historical configurations; E uses their legal completed subset with fixed LightGBM/Kumo settings and three paired seeds; C/D/F use six tasks, four databases, 30 common 25-feature subsets, six models, and three paired repeats. A includes historical final test reports; C/D/E/F are development/validation evidence. Disclose validation reuse, source lineage, preprocessing, context sizes, label maturity, PIT normalization, exclusions, and hardware.}
+\subsection{Programs, Evaluators, and Utility}
+
+For entity $e$ and prediction time $t$, a program $P$ maps a relational database $D$ to a feature vector $\phi_P(D,e,t)$. For example, a program can count purchases by $e$ in the 30 days before $t$ or return counts over multiple windows. Selecting columns from a common pool holds the upstream queries fixed. Replacing a complete SQL program can change tables, joins, aggregation rules, and feature count together.
+
+An evaluator consists of a model $M$, its preprocessing and inference settings, and the labeled training rows available to it. For a fixed task and evaluation split, let $Q_{M,s}(P)$ denote utility at seed $s$. We use the official RelBench metrics \citep{robinson2024relbench}, orienting both so that higher utility is better. Utility is AUROC for binary classification and the negative of normalized mean absolute error (NMAE) for regression. We normalize MAE by the standard deviation of the full training targets, even when the model sees fewer training rows. We report raw scores in their original directions and summarize utility differences separately by metric.
+
+\begin{table}[t]
+\caption{Two validation protocols. The screening replay reuses the subset scores. Data revisions identify RelBench snapshots. The frozen-program study has two primary and two additional evaluators.}
+\label{tab:protocol}
+\centering
+\small
+\setlength{\tabcolsep}{2pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+ & Subsets & Programs \\
+\midrule
+Questions & RQ1, RQ3 & RQ2 \\
+Tasks / databases & 6 / 4 & 15 / 5 \\
+Candidates per task & 30 & 2 \\
+Evaluators & 6 & $2+2$ \\
+Data revision & \texttt{d8e976fd} & \texttt{21d7284d} \\
+TabPFN regression & Mean & Median \\
+Kumo prediction batch & 2,048 & 1,024 \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\subsection{Data and Evaluation Protocols}
+
+Our starting point is the set of 12 binary classification and nine regression tasks in the RelBench v3 entity benchmark. Table~\ref{tab:protocol} contrasts the common subset study with the transfer study of 21 pairs of archived programs. We restrict the latter to the 15 task pairs that pass the availability audit in Section~\ref{sec:transfer}. All predictive results below use the official validation split. The archived searches and earlier studies have already used this split, so these results are exploratory. Test scores enter none of the reported comparisons.
+
+\paragraph{Information available at prediction time.}
+The controlled experiments align each feature row by entity and prediction time. Target rows expose no labels to feature SQL. Dated events must precede $t$ on each join path. The common subsets use only event summaries and calendar features. The frozen programs can additionally read historical training labels. For a training anchor $u$ with prediction horizon $h$, the frozen-program protocol requires $u+h<t$ for such a read. This prevents a past anchor from revealing outcomes still unfolding at $t$.
+
+\paragraph{Paired evaluation.}
+We use three seeds (42, 43, 44). For each task and seed, we sample up to 8,192 eligible training rows uniformly without replacement, restore their original order, and share them across candidates and evaluators within the experiment. Training outcome windows must close by the first validation time in the subset study and strictly before it in the frozen-program study. We score the full validation split. We verified matching Kumo and TabPFN checkpoint hashes across studies. Data revisions and inference settings differ, so we compare scores within each protocol. Each model retains its native preprocessing.
+
+We write $\bar Q_M(P)$ for mean utility over the three repeats. A directional win compares these means regardless of magnitude. For a stronger criterion, we call a preference \emph{reliable} if its paired utility differences have the same sign and exceed a practical margin $\epsilon$ in absolute value on every repeat. Our reference margins are 0.005 AUROC (half a percentage point) and 0.01 NMAE (one percent of a training-target standard deviation). This descriptive rule measures stability to the sampled contexts and model seeds. It leaves uncertainty about new validation samples, independent searches, and other databases.
