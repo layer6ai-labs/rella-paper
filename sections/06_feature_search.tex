@@ -6,9 +6,10 @@
 \subsection{Shared Signals and Strong-Candidate Rankings (D)}
 \draftnote{Describe the Stack activity-coverage diagnostic and global versus top-candidate rankings. Label selected-top-subset and signal explanations post hoc. Range restriction can reduce correlation. Put extensive panels in the appendix.}
 \subsection{Retrospective Tree-to-TFM Screening (F)}
-For shortlist $\mathcal{S}_K$ formed by tree scores from candidate pool $\mathcal{P}$, report finite-pool validation regret
+A tree selects a shortlist $\mathcal{S}_K$ of $K$ programs from a candidate pool $\mathcal{P}$. For a fixed target TFM $M$, validation regret measures the utility lost by restricting the choice to this shortlist.
 \[
-R(K)=\max_{P\in\mathcal{P}}Q_{\mathrm{TFM}}(P;V)
-      -\max_{P\in\mathcal{S}_K}Q_{\mathrm{TFM}}(P;V).
+R(K)=\max_{P\in\mathcal{P}}Q_M(P,V)
+      -\max_{P\in\mathcal{S}_K}Q_M(P,V).
 \]
+We take both maxima after averaging each program's utility across runs. A shortlist can have low regret simply because many programs perform similarly. To assess the value of tree scores, we compare against random screening at the same budget.
 \draftnote{Distinguish exact hit, near-optimal recall, regret, and same-cost advantage. Verify detailed F artifacts before final numbers. Small regret alone is insufficient: random evaluation already falls within practical tolerance frequently. Compare against same-K and same-cost random TFM evaluation. Summed recorded evaluation times are a serial cost model, not actual multi-GPU elapsed time or full SQL/LLM search cost. Seed rotations reuse validation labels. No independent screening or online-agent claim.}
