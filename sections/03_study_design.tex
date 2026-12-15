@@ -1,10 +1,23 @@
 \section{A Unified Evaluation Framework}
 \label{sec:design}
 
-A \emph{feature program} $P$ uses SQL to compute a feature vector for each entity at a given prediction time. A tree and a TFM may prefer different programs even when the TFM performs almost equally well with both. We therefore measure both how closely the models agree on the ranking of candidate programs and how much predictive utility a TFM gains or loses by following a tree's choice.
+A tree and a TFM may rank feature programs differently even when the TFM performs almost equally well with either model's first choice. We therefore measure both how closely the models agree on the ranking of candidate programs and how much predictive utility a TFM gains or loses by following a tree's choice.
+
+\paragraph{Relational prediction.}
+For a task $\mathcal{T}$ on a relational database $\mathcal{D}$, each example specifies an entity, a prediction time, and an outcome to predict. A \emph{feature program} $P$ uses SQL joins, filters, and aggregations to construct a feature matrix
+\begin{equation}
+    X_P = P(\mathcal{D},\mathcal{T}),
+    \label{eq:feature_matrix}
+\end{equation}
+with one row per example and one column per feature.
 
 \paragraph{Separating search from prediction.}
-The \emph{feedback model} scores candidate programs during search. The \emph{target model} uses the selected features to make predictions. To measure transfer, for example, we hold the target TFM fixed and compare two programs. One is discovered with tree feedback and the other with feedback from the target TFM itself. Table~\ref{tab:protocol} summarizes what changes and what stays fixed for each question.
+A search procedure $\mathcal{A}$ uses a \emph{feedback model} $F$ to score candidate programs. Given a budget $B$, it selects a program
+\begin{equation}
+    P_F^{(B)} = \mathcal{A}(\mathcal{D},\mathcal{T},F,B).
+    \label{eq:feature_search}
+\end{equation}
+The \emph{target model} $M$ uses the selected features to make predictions. To measure transfer, we hold the target TFM fixed and compare programs discovered with tree feedback and with the TFM's own feedback. Table~\ref{tab:protocol} summarizes the three comparisons.
 
 \begin{table}[ht]
 \caption{Controlled comparisons. Once programs are fixed, all six predictors share the same training examples and validation rows within each task and run.}
@@ -34,6 +47,6 @@ For new searches, we reserve the last eligible time point in the training split 
 We compare three boosted tree models (LightGBM, XGBoost, CatBoost) with three frozen TFMs (TabPFN-v3, TabICL-v2, Kumo Tabular Large). For each task and each of five random seeds, we sample up to 8,192 eligible rows uniformly without replacement. The same rows train the trees and serve as context for the TFMs. This matches access to labeled examples even when computational costs differ. For each program, all predictors receive identical raw features and use fixed, model-specific preprocessing and hyperparameters.
 
 \paragraph{Predictive utility.}
-Let $Q_M(P,V)$ denote the mean utility of model $M$ using program $P$ on evaluation rows $V$. We score each of the five runs separately before averaging. For classification, trees optimize log loss and utility is the AUROC of the predicted probabilities. For regression, we train trees to minimize absolute error and use each TFM's median prediction. We divide the mean absolute error by the standard deviation of the full training targets to obtain normalized MAE (NMAE). Utility is $-\mathrm{NMAE}$, so higher values are better for both task types.
+Let $Q_M(P,V)$ denote the mean utility of model $M$ using program $P$ on evaluation rows $V$. For example, $Q_M(P_F^{(B)},V)$ measures how well $M$ predicts on $V$ using the program selected with feedback from $F$. We score each of the five runs separately before averaging. For classification, trees optimize log loss and utility is the AUROC of the predicted probabilities. For regression, we train trees to minimize absolute error and use each TFM's median prediction. We divide the mean absolute error by the standard deviation of the full training targets to obtain normalized MAE (NMAE). Utility is $-\mathrm{NMAE}$, so higher values are better for both task types.
 
 The sign of $Q_M(P,V)-Q_M(P',V)$ indicates which program $M$ prefers. Its magnitude gives the cost of choosing the other program. We report the standard deviation of paired differences across runs separately from variation across independent searches. For each metric, we average task effects within each database and then weight databases equally.
