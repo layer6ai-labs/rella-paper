@@ -1,19 +1,43 @@
 \section{Problem and Study Design}
-\label{sec:design}
-\subsection{Relational Feature Programs and Evaluators}
-Let $P$ be a SQL feature program, $D$ a relational database, and $(e,t)$ an entity--prediction-time anchor. The materialized vector $\phi_P(D,e,t)$ must use only information available at $t$. An evaluator comprises a model $M$, configuration $c$, and legal labeled training/context set $L_s$ for paired seed $s$. Write
-\[
-Q_{M,c,s}(P;V)
-\]
-for its performance on evaluation partition $V$, oriented so larger is better. We use AUROC for classification and negative official normalized mean absolute error (NMAE) for regression. Raw differences from these metrics are never pooled.
+\label{sec:study_design}
 
-\subsection{Research Questions}
-\paragraph{RQ1: Transfer and adaptation.}
-How well do tree-searched programs transfer to a TFM, and what additional value is observed after TFM-feedback search?
-\paragraph{RQ2: Evaluator--program interaction.}
-When downstream settings are fixed, does the relative utility of the two archived programs depend on the evaluator?
-\paragraph{RQ3: Agreement, reliability, and screening.}
-Do common candidate subsets receive consistent evaluations across models, and can tree feedback retain strong TFM candidates at lower modeled evaluation cost?
+\subsection{Problem Formulation}
+\label{sec:problem_formulation}
 
-\subsection{Protocols and Evidence Boundaries}
-\draftnote{Add a protocol table: A/B use 21 archived task pairs with historical configurations; E uses their legal completed subset with fixed LightGBM/Kumo settings and three paired seeds; C/D/F use six tasks, four databases, 30 common 25-feature subsets, six models, and three paired repeats. A includes historical final test reports; C/D/E/F are development/validation evidence. Disclose validation reuse, source lineage, preprocessing, context sizes, label maturity, PIT normalization, exclusions, and hardware.}
+\paragraph{Relational prediction.}
+Let $\mathcal{D}$ be a relational database consisting of interconnected tables, and let $\mathcal{T}$ denote a prediction task defined over a target entity type. Each prediction instance is associated with a target entity, a prediction timestamp, and an outcome to be predicted. A relational feature program $P$ maps the information available in $\mathcal{D}$ to a tabular representation for the instances in $\mathcal{T}$:
+\begin{equation}
+    X_P = P(\mathcal{D}, \mathcal{T}).
+\end{equation}
+The program may contain multiple relational operations, such as joins, aggregations, temporal filtering, and feature transformations. We assume point-in-time correctness: each feature is constructed using only information available at the corresponding prediction timestamp.
+
+\paragraph{Feature utility.}
+Given a tabular predictor $m$, we define the utility of a feature program $P$ on data split $s$ as
+\begin{equation}
+    U_m^{s}(P)
+    = \operatorname{Perf}(m, X_P; s),
+    \quad
+    s \in \{\mathrm{val}, \mathrm{test}\},
+    \label{eq:feature_utility}
+\end{equation}
+where $\operatorname{Perf}$ denotes a task-specific predictive performance metric, oriented such that higher values indicate better performance. The predictor is fitted or conditioned on the designated training data according to the evaluation protocol. We treat the predictor configuration, including its hyperparameters and, where applicable, its context construction strategy, as part of $m$.
+
+Feature utility is therefore defined relative to a particular predictor and task, rather than as an intrinsic property of a feature program.
+
+\paragraph{Relational feature search.}
+Let $\mathcal{A}$ denote a relational feature search procedure that iteratively generates and evaluates candidate feature programs. Given a search-time feedback model $m_s$ and a budget $B$, the procedure returns a feature program
+\begin{equation}
+    P_{m_s}^{(B)}
+    = \mathcal{A}(\mathcal{D}, \mathcal{T}, m_s, B),
+    \label{eq:feature_search}
+\end{equation}
+using validation performance to guide feature discovery and selection.
+
+The resulting program can subsequently be evaluated with a downstream predictor $m_d$, which need not be the same as the search-time feedback model $m_s$. Its downstream predictive utility is given by
+\begin{equation}
+    U_{m_d}^{\mathrm{test}}
+    \left(P_{m_s}^{(B)}\right).
+    \label{eq:downstream_utility}
+\end{equation}
+
+This distinction between the search-time feedback model and the downstream predictor allows us to study feature preferences, feature transferability, and search efficiency within a unified framework. Throughout this section, we use $t$ to denote a tree-based predictor and $f$ to denote a TFM.
