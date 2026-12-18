@@ -1,7 +1,38 @@
+\section{Relational Feature Preference (RQ1)}
+\label{sec:preference}
 
-\section{Feature Transfer and Target-Model Adaptation}
-\label{sec:transfer}
-\subsection{End-to-End Pipeline Comparison (A)}
-\draftnote{Report the original tree pipeline, tree-searched features with Kumo, and Kumo-feedback pipeline. Separate classification/regression, task wins, mean/median effects, and large losses. The existing notebook reports target-feedback wins on 15/21 tasks against transferred features, but nearly tied classification mean AUROC. Historical configurations, search runs, training limits, and PIT checks prevent causal feature attribution.}
-\subsection{Properties of the Archived Programs}
-\draftnote{Use feature counts, query counts, temporal windows, and categorical handling as descriptive context. Distinguish declared from materialized columns. Larger programs do not establish a TFM-specific need. Put detailed program inventories in the appendix.}
+We investigate whether tree models and TFMs favor the same relational feature sets, whether disagreements are stable across repeated evaluations, and whether they have practical consequences for feature selection. We first compare predictors on a common candidate pool, then vary the labeled-example budget and the source of the features.
+
+\subsection{Main Experiment: Feature Preference Agreement}
+\label{sec:rq1:main}
+
+\paragraph{Experimental setup.}
+For each task, we construct a feature pool using manual templates for temporal aggregations (e.g., event counts, distinct-entity counts, and recency statistics across time windows). We uniformly sample 30 distinct subsets of size $\lfloor|\mathcal{H}|/2\rfloor$ from this pool. All six predictors in Section~\ref{sec:design:benchmarks} evaluate the same frozen candidates using the matched five-seed protocol with at most 8,192 labeled examples (Section~\ref{sec:design:protocol}). We measure utility on the entire official validation split; the test split is not used. We include 20 tasks from seven databases; we exclude \texttt{rel-avito.ad-ctr} because its training entities do not overlap with the designated event stream. We conduct three analyses on the shared evaluations.
+
+\paragraph{Preference agreement.}
+For each predictor and seed, we rank the 30 candidates by predictive utility. We compute Spearman rank correlations between two predictors using distinct evaluation seeds and average over the ordered pairs of distinct seeds. We also compare repeated rankings of the same predictor to establish a repeat-reliability reference. Let $\rho_{\mathrm{TT}}$, $\rho_{\mathrm{FF}}$, and $\rho_{\mathrm{TF}}$ be the mean correlations over distinct tree--tree, TFM--TFM, and tree--TFM model pairs, respectively. The family agreement gap is
+\[
+G=\tfrac{1}{2}(\rho_{\mathrm{TT}}+\rho_{\mathrm{FF}})
+   -\rho_{\mathrm{TF}}.
+\]
+A positive gap indicates stronger within-family agreement. As a complementary measure, we report rank correlations based on the seed-averaged utilities $Q_M(S,V)$.
+
+\paragraph{Reliable preference reversals.}
+For each of the $\binom{30}{2}$ candidate pairs $(S_a,S_b)$, define the paired utility difference in run $r$ as
+\[
+d_M^{(r)}=q_M(S_a,V;r)-q_M(S_b,V;r).
+\]
+A predictor has a stable preference if all five differences exceed $\epsilon$ or all are below $-\epsilon$, where $\epsilon=0.005$ for AUROC and $0.01$ for NMAE utility. For each tree--TFM pair, we report the proportion of candidate pairs for which both predictors have stable preferences (coverage), and the proportion of these jointly stable pairs with opposite preference directions (reversal rate). We average reversal rates over model pairs with nonzero support and report coverage; unresolved comparisons are not evidence of agreement.
+
+\paragraph{Practical significance of preference disagreement.}
+We measure the utility lost when a proxy selects between two candidates instead of the target TFM itself. We fix two disjoint validation entity folds per task, keeping all rows of each entity together. For each target TFM, candidate pair, ordered pair of distinct evaluation seeds, and fold direction, the selection model chooses the candidate with higher utility on the first fold using the first seed. The target TFM scores the selected candidate on the other fold using the second seed. We compare four selectors: the target TFM, each tree, each other TFM, and uniform random selection (ties are also resolved uniformly). Averaging over the paired comparisons, we report the target's self-selection utility minus the utility under each alternative, averaging separately over tree and other-TFM selectors. This signed pairwise selection regret is a validation diagnostic of local decisions, rather than an estimate of complete feature-search performance.
+
+\subsection{Ablation 1: Labeled-Example Budget}
+\label{sec:rq1:context}
+
+To assess whether the preference patterns depend on the amount of labeled data, we repeat the main experiment at 2,048 and 32,768 examples, for both tree fitting and TFM context. We restrict the comparison at all three budgets (including the 8,192-example control) to the same 13 tasks with more than 32,768 eligible training examples. For each seed, the samples are nested prefixes of a common random permutation, restored to the original row order. We hold candidate sets, evaluation rows, model settings (apart from the context limit), and analysis procedures fixed. We compare the three analyses across budgets within each task and report training-row overlap across seeds.
+
+\subsection{Ablation 2: Feature Pool Sensitivity}
+\label{sec:rq1:source}
+
+To assess whether the preference patterns generalize beyond manual templates, we repeat the main experiment using three additional pools: DFS at depth three, RelAgent with tree feedback ($\mathcal{H}_{\mathrm{tree}}$), and expert-engineered SQL features released with the RelBench user study~\citep{robinson2024relbench}.\footnote{\url{https://github.com/snap-stanford/relbench-user-study}} We materialize all features under the temporal validity rules in Section~\ref{sec:design:protocol}, adapting the released SQL to the corresponding benchmark tasks where necessary and documenting any unavailable or incompatible features. For each pool we apply the same 30-candidate, half-pool sampling design and default evaluation protocol, freezing all candidates before cross-model evaluation. We exclude and document task--pool combinations with insufficient valid candidates. We compare agreement, reversals, and pairwise selection regret across sources on matched tasks and seeds, aggregating as in Section~\ref{sec:design:protocol} and reporting pool sizes, candidate widths, coverage, and exclusions. We interpret these comparisons as robustness across feature spaces rather than an isolated effect of source at a fixed feature count.
