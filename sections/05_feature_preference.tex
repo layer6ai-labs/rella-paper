@@ -1,24 +1,52 @@
-\section{Controlled Cross-Evaluation of Frozen Programs (E)}
-\label{sec:cross}
-\subsection{Matched Evaluation Matrix}
+\section{Relational Feature Transferability (RQ2)}
+\label{sec:transfer}
+
+We investigate whether changing the predictive feedback model during relational feature discovery yields feature sets that are better suited to the target TFM. We isolate the effect of feedback within a common RelAgent framework, then examine transfer across other predictors and sensitivity to feature-set size.
+
+\subsection{Main Experiment: Controlled Feature Discovery and Transfer}
+\label{sec:rq2:main}
+
+\paragraph{Phase 1: Matched feature discovery.}
+For each of the 21 tasks, we run RelAgent with either fixed LightGBM or fixed Kumo Tabular Large as the feedback model. Both conditions use the same LLM and generation parameters, model-agnostic prompt, tools, initialization, temporal feedback split, and search limits. The agent receives predictive utility through the same interface without being told the feedback model's identity or given model-specific heuristics. Neither model selection nor model-configuration tuning is permitted.
+
+We perform three independent paired search repetitions per task. Within each repetition, both conditions use the same labeled context of up to 8,192 eligible examples, sampled as in Section~\ref{sec:design:protocol} and held fixed throughout the search. Each search is capped at 60 agent turns and 30 attempted feedback evaluations, with identical stopping, timeout, and failure-handling rules. Failed evaluations count toward the budget. The budget matches search opportunities rather than computational cost, which we study in RQ3. For each repetition $s$, we freeze the valid feature set with the highest feedback utility from each condition, denoted $S_{\mathrm{tree},s}$ and $S_{\mathrm{TFM},s}$. We generate both sets anew rather than reuse winners from unmatched historical searches.
+
+\paragraph{Phase 2: Matched cross-evaluation.}
+For each search repetition, we evaluate both frozen feature sets with both predictors (Table~\ref{tab:rq2:cross}). We use the shared five-seed downstream protocol from Section~\ref{sec:design:protocol}, independently of the search repetitions. Search feedback comes exclusively from the designated partition of the official training split; neither official validation nor final evaluation utility can influence search or candidate selection. We report official validation comparisons and reserve an unused temporal holdout before new searches and evaluation decisions for independent confirmation. If no such holdout is available, evaluations on the previously inspected official test split are reported only as benchmark replications, following Section~\ref{sec:design:protocol}.
+
 \begin{table}[t]
-\caption{Experiment E compares complete frozen programs under a shared configuration within each evaluator. Scores remain open until execution and audit.}
-\label{tab:cross}
+\caption{RQ2 main experiment. Each paired search repetition yields two frozen feature sets, each evaluated with both fixed predictors.}
+\label{tab:rq2:cross}
 \centering
+\small
 \begin{tabular}{lcc}
 \toprule
 Feature source & LightGBM & Kumo \\
 \midrule
-Tree-feedback search & E1 & E2 \\
-TFM-feedback search & E3 & E4 \\
+Tree feedback & A & B \\
+TFM feedback & C & D \\
 \bottomrule
 \end{tabular}
 \end{table}
-For each task, we compare the mean utilities of programs found with TFM feedback ($P_{\mathrm{TFM}}$) and tree feedback ($P_{\mathrm{tree}}$) under the same predictor $M$.
+
+\paragraph{Metrics and interpretation.}
+For each task and evaluator $M$, we compute
 \begin{align}
-\Delta_M &= Q_M(P_{\mathrm{TFM}},V) - Q_M(P_{\mathrm{tree}},V),\\
-I &= \Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}.
+d_{M,s} &= Q_M(S_{\mathrm{TFM},s},V)-
+Q_M(S_{\mathrm{tree},s},V),\\
+\Delta_M &= \tfrac{1}{3}\sum_{s=1}^{3}d_{M,s}.
+\label{eq:rq2:transfer}
 \end{align}
-The interaction $I$ can be positive even when both predictors prefer $P_{\mathrm{TFM}}$, provided Kumo gains more. The predictors disagree only when the two utility differences have opposite signs.
-\subsection{Results and Interpretation}
-\draftnote{Report paired differences, variability, interactions, and practical thresholds for unchanged and PIT-normalized programs. Interpret effects at fixed settings. Compare E and A qualitatively because their protocols differ. A single archived search cannot identify the causal effect of feedback choice.}
+The primary contrast, $\Delta_{\mathrm{Kumo}}$, measures the benefit of target-model feedback over transferring tree-discovered features. The reverse contrast, $\Delta_{\mathrm{LightGBM}}$, measures whether TFM-discovered features also benefit trees. The evaluator--source interaction is
+$I=\Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}$.
+A positive interaction indicates a larger relative benefit for Kumo but does not establish opposite preferences; the latter requires opposite-signed contrasts. We report paired effect sizes, variability within and across search repetitions, and practically meaningful gains and losses using the margins defined in Section~\ref{sec:rq1:main}. We aggregate complete task contrasts separately by metric as in Section~\ref{sec:design:protocol}, and report incomplete repetitions and exclusions.
+
+\subsection{Ablation 1: Cross-Model Transferability}
+\label{sec:rq2:models}
+
+To assess whether the transfer patterns extend beyond the two feedback models, we evaluate the same frozen feature sets with XGBoost, CatBoost, TabPFN-v3, and TabICL-v2 under the matched downstream protocol. This expands the evaluation matrix to two feature sources and six predictors without further agent search. We compare $\Delta_M$ across evaluators to assess tree-to-TFM and TFM-to-TFM transfer, and whether the gains from Kumo feedback are shared by other TFMs or specific to Kumo. This experiment varies the downstream evaluator, not the feedback model used to generate the sets.
+
+\subsection{Ablation 2: Feature-Set Size Sensitivity}
+\label{sec:rq2:size}
+
+To assess whether transfer effects persist at comparable feature-set sizes, we subsample materialized feature columns from the two frozen sets within each task and search repetition, without modifying the feature specifications. Let $d_{\min}=\min(|S_{\mathrm{tree},s}|,|S_{\mathrm{TFM},s}|)$. We compare matched widths $d_{\min}$ and $\max(1,\lfloor d_{\min}/2\rfloor)$, using one width if they coincide. At each width we draw five distinct uniform random subsets from each source (or all possible subsets when fewer exist), without utility-guided selection. We evaluate them with LightGBM and Kumo using matched downstream contexts and the same evaluation protocol, averaging subset utilities before computing the between-source contrasts. We report the matched widths and subset counts and compare these effects with the full-set results. This analysis tests robustness to matched feature counts, rather than identifying a causal contribution of feature count to the full-set effect.
