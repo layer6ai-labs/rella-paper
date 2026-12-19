@@ -25,7 +25,7 @@ C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
 \sum_{S\in\mathcal{S}_K}c_M(S),
 \label{eq:rq3:cost}
 \end{equation}
-where $c_F(S)$ and $c_M(S)$ denote the proxy and target evaluation costs. Within each task, pool, and seed, we compare policies at 10\%, 25\%, 50\%, and 100\% of the cost of exhaustive target evaluation.
+where $c_F(S)$ and $c_M(S)$ denote the proxy and target evaluation costs. Within each task, pool, and seed, we compare policies under budget limits of 10\%, 25\%, 50\%, and 100\% of the exhaustive target evaluation cost. The two-stage policy first screens all candidates with the proxy and allocates the remaining budget to TFM reranking. All policies terminate when the budget or candidate space is exhausted.
 
 For the feature set $S_\pi(B;r)$ selected by policy $\pi$ at budget $B$ at evaluation seed $r$, we measure validation regret:
 \begin{align}
