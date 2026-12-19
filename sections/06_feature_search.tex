@@ -7,7 +7,7 @@ We investigate whether inexpensive tree-based feedback can reduce the cost of fi
 \label{sec:rq3:main}
 
 \paragraph{Experimental setup.}
-Across the 21 RelBench tasks, we consider five feature pools: manual temporal templates, DFS, expert-engineered features, and the two RelAgent pools generated with tree and TFM feedback. For the first four sources, we reuse the 30 frozen half-pool subsets and validation evaluations from RQ1 wherever their identities and configurations match. For the TFM-feedback pool, we use a frozen RQ2 feature set from the first scheduled search repetition (fixed without regard to scores) and apply the same sampling procedure. We compare policies on the same candidates within each task and source, reporting pool provenance, coverage, and exclusions. LightGBM is the primary proxy and Kumo Tabular Large the target TFM. We use the matched 8,192-row, five-seed evaluation protocol in Section~\ref{sec:design:protocol}. Each replay uses the scores and costs of one evaluation seed; it does not rank candidates using an uncharged average over seeds.
+We consider the five feature pools described in Section 3.2 across the 21 RelBench tasks. For each task and feature pool, we sample 30 candidate feature sets following the protocol in Section 4.1 and hold them fixed across search policies. LightGBM serves as the primary proxy and Kumo Tabular Large as the target TFM. We follow the matched evaluation protocol in Section 3.4 and replay each search policy separately for each evaluation seed.
 
 \paragraph{Search policies.}
 We compare three policies on each fixed candidate pool $\mathcal{C}$:
