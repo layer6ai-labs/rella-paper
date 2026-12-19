@@ -1,15 +1,47 @@
+\section{Cost-Effective Relational Feature Search (RQ3)}
+\label{sec:search}
 
-\section{Common-Pool Utility Agreement and Screening}
-\label{sec:agreement}
-\subsection{Cross-Model Agreement and Repeat Reliability (C)}
-\draftnote{Report task-level Spearman matrices beside within-model repeat reliability. Name all three tree and three TFM evaluators. Define reliable reversal and its denominator: zero cross-family reversals among 1,231 jointly reliable comparisons, with only 5.24 percent reliable coverage of eligible cross-family comparisons. Comparisons are dependent; lack of detected reversal is not equivalence.}
-\subsection{Shared Signals and Strong-Candidate Rankings (D)}
-\draftnote{Describe the Stack activity-coverage diagnostic and global versus top-candidate rankings. Label selected-top-subset and signal explanations post hoc. Range restriction can reduce correlation. Put extensive panels in the appendix.}
-\subsection{Retrospective Tree-to-TFM Screening (F)}
-A tree selects a shortlist $\mathcal{S}_K$ of $K$ programs from a candidate pool $\mathcal{P}$. For a fixed target TFM $M$, validation regret measures the utility lost by restricting the choice to this shortlist.
-\[
-R(K)=\max_{P\in\mathcal{P}}Q_M(P,V)
-      -\max_{P\in\mathcal{S}_K}Q_M(P,V).
-\]
-We take both maxima after averaging each program's utility across runs. A shortlist can have low regret simply because many programs perform similarly. To assess the value of tree scores, we compare against random screening at the same budget.
-\draftnote{Distinguish exact hit, near-optimal recall, regret, and same-cost advantage. Verify detailed F artifacts before final numbers. Small regret alone is insufficient: random evaluation already falls within practical tolerance frequently. Compare against same-K and same-cost random TFM evaluation. Summed recorded evaluation times are a serial cost model, not actual multi-GPU elapsed time or full SQL/LLM search cost. Seed rotations reuse validation labels. No independent screening or online-agent claim.}
+We investigate whether inexpensive tree-based feedback can reduce the cost of finding effective feature sets for a target TFM. We compare search policies within fixed candidate pools under matched evaluation costs, rather than changing the feature generation procedure.
+
+\subsection{Main Experiment: Proxy-Guided Feature Search}
+\label{sec:rq3:main}
+
+\paragraph{Experimental setup.}
+Across the 21 RelBench tasks, we consider five feature pools: manual temporal templates, DFS, expert-engineered features, and the two RelAgent pools generated with tree and TFM feedback. For the first four sources, we reuse the 30 frozen half-pool subsets and validation evaluations from RQ1 wherever their identities and configurations match. For the TFM-feedback pool, we use a frozen RQ2 feature set from the first scheduled search repetition (fixed without regard to scores) and apply the same sampling procedure. We compare policies on the same candidates within each task and source, reporting pool provenance, coverage, and exclusions. LightGBM is the primary proxy and Kumo Tabular Large the target TFM. We use the matched 8,192-row, five-seed evaluation protocol in Section~\ref{sec:design:protocol}. Each replay uses the scores and costs of one evaluation seed; it does not rank candidates using an uncharged average over seeds.
+
+\paragraph{Search policies.}
+We compare three policies on each fixed candidate pool $\mathcal{C}$:
+\begin{itemize}
+    \item \textbf{Direct TFM search:} evaluate candidates in a uniformly random order with the target TFM, and select the best evaluated set.
+    \item \textbf{Tree-only search:} evaluate candidates in the same random order with the proxy, and transfer the best tree-selected set to the target TFM.
+    \item \textbf{Tree screening + TFM reranking:} evaluate all candidates with the proxy, then evaluate candidates with the target TFM in descending order of proxy utility and select the best target-evaluated set.
+\end{itemize}
+The exhaustive target-TFM evaluation of $\mathcal{C}$ serves as a finite-pool reference, not a feasible search policy at smaller budgets. All selection uses official validation utility. We fix ten random orders per evaluation seed for the random-order policies and use a common, predetermined tie-breaking order. Policies may access only scores revealed by their own evaluations. If a budget cannot accommodate the full prescreen and at least one target evaluation, the two-stage policy is marked infeasible rather than assigned an artificial score.
+
+\paragraph{Evaluation cost and regret.}
+We replay each policy using measured per-candidate preprocessing, fitting, and inference times and charge any incremental materialization costs. Shared feature construction and final test evaluation costs are reported separately. For the two-stage policy with a shortlist of size $K$,
+\begin{equation}
+C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
+\sum_{S\in\mathcal{S}_K}c_M(S),
+\label{eq:rq3:cost}
+\end{equation}
+where $F$ is the proxy, $M$ the target, and $\mathcal{S}_K$ the proxy-selected shortlist. We count failed evaluations in the cost and report unavailable scores rather than treating them as ties. We normalize costs by exhaustive target evaluation within each task, pool, and seed, comparing completed evaluations at matched budgets of 10\%, 25\%, 50\%, and 100\%, without revealing future scores or durations to the policy. These are modeled sequential evaluation costs; we report hardware and resource usage separately and do not interpret their sum as measured parallel wall-clock time.
+
+For a set $S_{\pi}(B;r)$ selected by policy $\pi$ at budget $B$ in evaluation seed $r$, validation regret is
+\begin{align}
+R_\pi(B;r) &= \max_{S\in\mathcal{C}}q_M(S,V;r)\nonumber\\
+&\quad-q_M(S_\pi(B;r),V;r).
+\label{eq:rq3:regret}
+\end{align}
+The reference is restricted to valid target scores, with incomplete panels reported explicitly. For tree-only search, the target score is used solely for this retrospective diagnostic, not for candidate selection. We report cost--regret curves, regret relative to direct random TFM search at the same cost, and the fraction of selections within the practical utility margins of Section~\ref{sec:rq1:main}. Low regret alone does not establish proxy effectiveness if direct TFM search achieves comparable utility.
+
+\paragraph{Held-out performance.}
+At the prespecified budget checkpoints, we freeze the selected sets and evaluate them with the target TFM on the official test split using the corresponding matched downstream seed. We evaluate each distinct selected set only once per task, target, and seed. We report paired test utility differences between policies at the same evaluation cost, separately by feature source and metric, following Section~\ref{sec:design:protocol}. Test utility cannot influence a policy or budget. This study evaluates selection from a fixed candidate space, not end-to-end agent search or new feature generation.
+
+\paragraph{When is proxy feedback useful?}
+We relate the hybrid policy's advantage over direct TFM search to tree--TFM preference agreement, repeat reliability, the spread of target utilities relative to repeat variability, and the proxy-to-target cost ratio. We compute these diagnostics from the same validation panels and interpret task-level associations descriptively.
+
+\subsection{Ablation: Evaluator Sensitivity}
+\label{sec:rq3:models}
+
+To assess whether the efficiency trade-offs generalize beyond LightGBM and Kumo, we repeat the same replay and held-out protocol with XGBoost and CatBoost as alternative proxies and TabPFN-v3 and TabICL-v2 as alternative targets. We analyze the nine tree--TFM combinations, keeping candidate pools and scoring configurations fixed and reusing compatible evaluations. Comparisons use matched tasks and candidate pools; we report any incomplete coverage without selecting models or tasks by observed performance.
