@@ -1,48 +1,62 @@
 \section{Relational Feature Transferability (RQ2)}
 \label{sec:transfer}
 
-We investigate whether adapting the feedback model and the associated model information in a common RelAgent framework yields feature sets that are better suited to the target TFM. We characterize the predictive transfer and structural properties of the discovered feature sets, and assess sensitivity to feature-set size.
+If a team already has features discovered with tree feedback, how much would a target TFM gain from a new search using its own feedback? We compare the two sets on the same target, then ask whether other predictors share any gains and whether the searches produce structurally different features.
 
 \subsection{Main Experiment: Model-Informed Feature Discovery and Transfer}
 \label{sec:rq2:main}
 
-\paragraph{Phase 1: Matched feature discovery.}
-For each of the 21 tasks, we run RelAgent with either fixed LightGBM or fixed Kumo Tabular Large as the feedback model. Both conditions use the same LLM and generation parameters, prompt template, tools, initialization, data splits, and search limits. The only prompt differences are a standardized description of the active feedback model, its learning paradigm, input handling, and fixed configuration, with comparable information granularity in both conditions. We provide no bespoke feature-engineering heuristics and prohibit model selection and model-configuration tuning. Thus, this model-informed design compares adaptation to the feedback model and its basic description, rather than isolating the effect of predictive scores alone.
+\paragraph{Phase 1. Paired feature discovery.}
+On each of the 21 tasks, we run three independent pairs of RelAgent searches with LightGBM or Kumo Tabular Large as the fixed feedback model. Each pair shares up to 8,192 eligible training rows, data splits, LLM and generation settings, tools, initialization, and prompt template. The prompts differ only in a short description of each model's learning paradigm, input handling, and fixed configuration at the same level of detail. We fix model configurations and supply no model-specific feature heuristics. The comparison captures the joint effect of predictive feedback and basic model information.
 
-We perform three independent paired search repetitions per task. Within each repetition, the two conditions use the same fixed context of up to 8,192 eligible official training examples. The agent receives candidate utility on the official validation set through the same feedback interface and selects the best valid feature set by that utility. Each search is capped at 60 agent turns, with identical stopping, timeout, and failure-handling rules; failures count toward the budget. This matches search opportunities rather than computational cost, which we study in RQ3. For each repetition $s$, we freeze the selected sets $S_{\mathrm{tree},s}$ and $S_{\mathrm{TFM},s}$, using only outputs generated under the matched protocol.
+Each search has a 60-turn limit and the same stopping, timeout, and failure rules. Failed attempts consume turns. Both searches receive official validation utility through the same interface. For each repetition $s$, we freeze the best valid set from each search, $S_{\mathrm{tree},s}$ and $S_{\mathrm{TFM},s}$. We retain all three pairs for RQ2. To check how much exploration each turn budget permits, we report attempted and successful evaluations, distinct sets evaluated, failure rates, and search time in the appendix.
 
-\paragraph{Phase 2: Matched cross-evaluation.}
-After freezing all feature sets and evaluation configurations, we evaluate each set with all six predictors in Section~\ref{sec:design:benchmarks}, using the shared five-seed downstream protocol (Section~\ref{sec:design:protocol}). LightGBM and Kumo form the primary $2\times2$ comparison (Table~\ref{tab:rq2:cross}); the other four predictors assess cross-model transfer without additional searches. We report validation utility for diagnostic purposes and use official test utility for the primary predictive comparisons. Test scores are never used for feature selection, prompt adaptation, or model tuning.
+\paragraph{Phase 2. Matched cross-evaluation.}
+We evaluate each frozen set with all six predictors using the same five downstream seeds (Section~\ref{sec:design:protocol}). LightGBM and Kumo form the primary comparison (Table~\ref{tab:rq2:cross}). The other four predictors test whether gains extend beyond the feedback models, without additional searches. We use official test utility for predictive comparisons only after freezing search and evaluation settings. We examine validation--test differences as a diagnostic.
 
 \begin{table}[t]
-\caption{Primary RQ2 cross-evaluation. Each paired search yields two frozen sets, evaluated by both fixed predictors.}
+\caption{Paired cross-evaluation. Each cell A--D is the mean test utility over five evaluation seeds for one task and search pair. Each column holds the downstream predictor fixed.}
 \label{tab:rq2:cross}
 \centering
 \small
 \begin{tabular}{lcc}
 \toprule
-Feature source & LightGBM & Kumo \\
+Search feedback & LightGBM & Kumo \\
 \midrule
-Tree feedback & A & B \\
-TFM feedback & C & D \\
+LightGBM & $A$ & $B$ \\
+Kumo & $C$ & $D$ \\
+\midrule
+Gain from Kumo feedback & $C-A$ & $D-B$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Transfer utility and model--feature interaction.}
-For each task and evaluator $M$, let $V_{\mathrm{test}}$ denote the official test split. We compute
+\paragraph{Transfer gain and model specificity.}
+For each task and predictor $M$, we compute the paired gain on the test split $V_{\mathrm{test}}$ and average over searches.
 \begin{align}
 d_{M,s} &= Q_M(S_{\mathrm{TFM},s},V_{\mathrm{test}})\nonumber\\
 &\quad-Q_M(S_{\mathrm{tree},s},V_{\mathrm{test}}),\\
 \Delta_M &= \tfrac{1}{3}\sum_{s=1}^{3}d_{M,s}.
 \label{eq:rq2:transfer}
 \end{align}
-The primary contrast $\Delta_{\mathrm{Kumo}}$ measures the benefit of target-model-adapted discovery over transferring tree-discovered features. The contrast $\Delta_{\mathrm{LightGBM}}$ measures reverse transfer, and the interaction $I=\Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}$ quantifies Kumo's relative gain; a positive interaction can coexist with gains for both models. Opposite-signed, practically meaningful contrasts provide stronger evidence of evaluator-specific compatibility. Across all six predictors, we examine whether gains extend to other trees and TFMs or are specific to the original feedback models. We report paired effect sizes, variability within and across search repetitions, and validation--test differences, using the practical margins in Section~\ref{sec:rq1:main} and the aggregation and exclusion rules in Section~\ref{sec:design:protocol}.
+Our primary outcome is $\Delta_{\mathrm{Kumo}}$, the mean of $D-B$. The interaction $I=\Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}$ measures how much more Kumo gains than LightGBM. Both predictors can improve even when $I>0$. Stronger evidence of specialization arises when each predictor favors features discovered with its own feedback by more than the practical margin in Section~\ref{sec:rq1:main} and the pattern persists across searches. We report variation across search pairs separately from downstream seed variability.
 
-\paragraph{Structural analysis of discovered features.}
-To determine whether the two discovery conditions produce systematically different feature sets, we compare feature counts, source tables and join paths, aggregation operators, temporal windows, missingness, representation types, and redundancy. Data-dependent statistics are computed on matched training examples. We define a structural signature for each feature from its normalized source fields, join path, operators, filters, and temporal windows, and measure set dissimilarity by Jaccard distance between signature sets. For each task we compare the mean between-condition distance $D_{\mathrm{between}}$ with the mean within-condition distance $D_{\mathrm{within}}$, using only pairs of distinct search repetitions and weighting the two within-condition means equally. A positive gap $D_{\mathrm{between}}-D_{\mathrm{within}}$ indicates separation beyond ordinary search variability. 
+\paragraph{Structural differences.}
+Do the two feedback conditions yield more distinct sets than repeated searches under the same condition? We represent each feature by a signature of its source fields, join path, operators, filters, and temporal windows. For each task, we compute mean Jaccard distances between signature sets across conditions and within each condition, using only distinct search repetitions. We average the two within-condition means equally. A positive between-minus-within gap indicates greater structural separation across conditions. We report signature coverage and summarize missingness, representation types, and redundancy on matched training rows in the appendix. Structural separation alone cannot explain predictive gains.
 
 \subsection{Ablation: Feature-Set Size Sensitivity}
 \label{sec:rq2:size}
 
-To assess whether transfer effects persist at comparable feature-set sizes, we subsample materialized feature columns from the two frozen sets within each task and search repetition, without modifying the feature specifications. Let $d_{\min}=\min(|S_{\mathrm{tree},s}|,|S_{\mathrm{TFM},s}|)$. We compare matched widths $d_{\min}$,and draw five distinct uniform random subsets from the source with larger feature set, without utility-guided selection. We evaluate them with LightGBM and Kumo using matched downstream contexts and the same test evaluation protocol, averaging subset utilities before computing the between-source contrasts. We report matched widths and subset counts and compare these effects with the full-set results. This analysis tests robustness to matched feature counts rather than identifying a causal contribution of feature count to the full-set effect.
+Does the transfer gain persist at equal widths? For each paired search, we keep the smaller set intact and sample columns from the larger set at width $d_{\min}=\min(|S_{\mathrm{tree},s}|,|S_{\mathrm{TFM},s}|)$. We draw five distinct subsets uniformly without using utility, or enumerate all if fewer exist. Equal-width pairs retain both original sets. We evaluate with LightGBM and Kumo under the same test protocol, averaging subset utilities before computing paired gains. We report widths and subset counts. This checks sensitivity to width while allowing for the loss of informative columns during subsampling.
+
+\subsection{Planned Figures and Tables}
+\label{sec:rq2:outputs}
+
+\paragraph{Figure 3. Transfer and specialization.}
+Each task will appear at $(\Delta_{\mathrm{LightGBM}},\Delta_{\mathrm{Kumo}})$, with paired search repetitions shown around the mean. Separate classification and regression panels will mark the practical margins and the equal-gain line. The plot distinguishes shared gains from cases where each model favors its own features.
+
+\paragraph{Figure 4. Structure across searches.}
+We will pair within- and between-condition distances by task to compare structural differences with search variability. A second panel will show changes in feature count, the share of features spanning at least two joins, and the share using temporal windows.
+
+\paragraph{Transfer and width sensitivity table.}
+For each task type, we will report mean test gains and task counts above, within, and below the practical margin for all six predictors. Matched-width gains for LightGBM and Kumo will show how sensitive the primary comparison is to feature count.
