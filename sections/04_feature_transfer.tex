@@ -36,7 +36,7 @@ If trees match self-selection and both beat random choice, trees preserve the be
 \subsection{Sensitivity to the Labeled-Example Budget}
 \label{sec:rq1:context}
 
-With fewer labeled examples, even a single predictor's ranking may vary across seeds. We test whether additional examples make rankings more reproducible and change the cost of delegating selection to a tree. We hold the manual-template candidates fixed and repeat all three analyses at 2,048, 8,192, and 32,768 rows on the same 13 tasks with more than 32,768 eligible examples. For each seed, trees and TFMs share nested samples from one random permutation, restored to the original row order. Evaluation rows and other model settings remain fixed. We report training-row overlap across seeds.
+With fewer labeled examples, even a single predictor's ranking may vary across seeds. We test whether additional examples make rankings more reproducible and change the cost of delegating selection to a tree. We hold the manual-template candidates fixed and repeat all three analyses at 2,048, 8,192, and 32,768 rows on the same 13 tasks with more than 32,768 eligible examples. For each seed, trees and TFMs share nested samples from one random permutation, restored to the original row order. Evaluation rows and other model settings remain fixed. 
 
 \subsection{Sensitivity to Feature Construction Methods}
 \label{sec:rq1:source}

@@ -12,7 +12,7 @@ We use all three pairs of searches per task from Section~\ref{sec:design:constru
 Each search has a 60-turn limit and the same stopping, timeout, and failure rules. Failed attempts consume turns. We freeze the LightGBM and Kumo search outputs $S_{\mathrm{tree},s}$ and $S_{\mathrm{TFM},s}$ for every repetition $s$. To characterize search effort, we report attempted and successful evaluations, distinct sets evaluated, failure rates, and search time in the appendix.
 
 \paragraph{Phase 2. Matched cross-evaluation.}
-We evaluate each frozen set with all six predictors using the same five downstream seeds (Section~\ref{sec:design:protocol}). LightGBM and Kumo form the primary comparison (Table~\ref{tab:rq2:cross}). The other four predictors test whether gains extend beyond the feedback models, without additional searches. The five-seed validation scores support pool selection for RQ1 and RQ3 and validation--test diagnostics. RQ2 uses official test utility for all three pairs after freezing the search and evaluation settings.
+We evaluate each frozen set with all six predictors using the same five downstream seeds (Section~\ref{sec:design:protocol}). LightGBM and Kumo form the primary comparison (Table~\ref{tab:rq2:cross}). The other four predictors test whether gains extend beyond the feedback models, without additional searches. % The five-seed validation scores support pool selection for RQ1 and RQ3 and validation--test diagnostics. RQ2 uses official test utility for all three pairs after freezing the search and evaluation settings.
 
 \begin{table}[t]
 \caption{Paired cross-evaluation. Each cell A--D is the mean test utility over five evaluation seeds for one task and search pair. Each column holds the downstream predictor fixed.}
@@ -53,7 +53,7 @@ Does the transfer gain persist at equal widths? For each paired search, we keep 
 \label{sec:rq2:outputs}
 
 \paragraph{Figure 3. Transfer and specialization.}
-Each task will appear at $(\Delta_{\mathrm{LightGBM}},\Delta_{\mathrm{Kumo}})$, with paired search repetitions shown around the mean. Separate classification and regression panels will mark the practical margins and the equal-gain line. The plot distinguishes shared gains from cases where each model favors its own features.
+Each task will appear at $(\Delta_{\mathrm{LightGBM}},\Delta_{\mathrm{Kumo}})$. Separate classification and regression panels will mark the practical margins and the equal-gain line. The plot distinguishes shared gains from cases where each model favors its own features.
 
 \paragraph{Figure 4. Structure across searches.}
 We will pair within- and between-condition distances by task to compare structural differences with search variability. A second panel will show changes in feature count, the share of features spanning at least two joins, and the share using temporal windows.
