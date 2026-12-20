@@ -1,47 +1,61 @@
 \section{Cost-Effective Relational Feature Search (RQ3)}
 \label{sec:search}
 
-We investigate whether inexpensive tree-based feedback can reduce the cost of finding effective feature sets for a target TFM. We compare search policies within fixed candidate pools under matched evaluation costs, rather than changing the feature generation procedure.
+Given a fixed set of candidates, should we spend the evaluation budget entirely on the target TFM or use a tree to screen candidates first? Screening pays off if the improvement in candidate quality outweighs the loss of direct TFM evaluations.
 
 \subsection{Main Experiment: Proxy-Guided Feature Search}
 \label{sec:rq3:main}
 
 \paragraph{Experimental setup.}
-We consider the five feature pools described in Section 3.2 across the 21 RelBench tasks. For each task and feature pool, we sample 30 candidate feature sets following the protocol in Section 4.1 and hold them fixed across search policies. LightGBM serves as the primary proxy and Kumo Tabular Large as the target TFM. We follow the matched evaluation protocol in Section 3.4 and replay each search policy separately for each evaluation seed.
+Across the 21 RelBench tasks, we compare policies separately for each of the five feature pools in Section~\ref{sec:design:construction}. We reuse RQ1's 30 frozen candidates per task and pool and apply the sampling rule in Section~\ref{sec:rq1:main} to the TFM-feedback pool. LightGBM is the primary proxy and Kumo Tabular Large the target. We replay each policy separately for each of the five evaluation seeds in Section~\ref{sec:design:protocol}.
 
 \paragraph{Search policies.}
-We compare three policies on each fixed candidate pool $\mathcal{C}$:
+Each policy selects a feature set using only the official validation scores it obtains from the fixed candidate pool $\mathcal{C}$.
 \begin{itemize}
-    \item \textbf{Direct TFM search:} evaluate candidates in a uniformly random order with the target TFM and select the best evaluated set.
-    \item \textbf{Tree-only search:} evaluate candidates in the same random order with the proxy and transfer the best tree-selected set to the target TFM.
-    \item \textbf{Tree screening + TFM reranking:} evaluate all candidates with the proxy, then evaluate a shortlist in descending order of proxy utility with the target TFM and select the best target-evaluated set.
+    \item \textbf{Direct TFM search} evaluates candidates in uniformly random order with the target and selects the highest-scoring set evaluated.
+    \item \textbf{Tree-only search} evaluates candidates in the same order with the tree and transfers its top choice to the target.
+    \item \textbf{Tree screening with TFM reranking} scores all candidates with the tree, then spends the remaining budget evaluating candidates in descending proxy order with the target. It selects the best target-scored set.
 \end{itemize}
-All selection uses only official validation scores obtained by the respective policy. Exhaustive TFM evaluation provides a finite-pool reference.
 
-\paragraph{Evaluation cost and regret.}
-We estimate sequential search cost from measured model evaluation times, including incremental feature materialization but excluding shared feature construction and final test evaluation. For the two-stage policy with a proxy-selected shortlist $\mathcal{S}_K$ of size $K$,
+\paragraph{Budgets and actual cost.}
+Within each task, pool, and seed, we set budget limits of 10\%, 25\%, 50\%, and 100\% of the cost of evaluating all candidates with the target. We estimate sequential cost by summing measured evaluation times, including incremental feature materialization. Shared construction and final test evaluation are excluded. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
 \begin{equation}
 C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
-\sum_{S\in\mathcal{S}_K}c_M(S),
+\sum_{S\in\mathcal{S}_K}c_M(S).
 \label{eq:rq3:cost}
 \end{equation}
-where $c_F(S)$ and $c_M(S)$ denote the proxy and target evaluation costs. Within each task, pool, and seed, we compare policies under budget limits of 10\%, 25\%, 50\%, and 100\% of the exhaustive target evaluation cost. The two-stage policy first screens all candidates with the proxy and allocates the remaining budget to TFM reranking. All policies terminate when the budget or candidate space is exhausted.
+We record actual spend, which can fall below the limit when candidates run out. Reranking requires at least one target evaluation after screening. At each budget we compare policies on common feasible runs and report coverage.
 
-For the feature set $S_\pi(B;r)$ selected by policy $\pi$ at budget $B$ at evaluation seed $r$, we measure validation regret:
+\paragraph{Held-out performance and validation regret.}
+Our primary comparison is the paired difference in target test utility between screening with reranking and direct TFM search under the same budget limit. We freeze selections before scoring them on the official test split with the matched seed. Tree-only search shows what transfers without target feedback.
+
+To assess selection quality on validation data, we measure the gap between the best target utility in $\mathcal{C}$ and that of the set $S_\pi(B;r)$ selected by policy $\pi$ at budget $B$ and seed $r$.
 \begin{align}
 R_\pi(B;r) &= \max_{S\in\mathcal{C}}q_M(S,V;r)\nonumber\\
 &\quad-q_M(S_\pi(B;r),V;r).
 \label{eq:rq3:regret}
 \end{align}
-We report cost--regret curves and the fraction of selections within the practical utility margins defined in Section~\ref{sec:rq1:main}. We compare proxy-guided search against direct random TFM search at the same cost.
+We also report the fraction of selections within the practical margins of Section~\ref{sec:rq1:main}. Exhaustive target scores serve only as a retrospective reference.
 
-\paragraph{Held-out performance.}
-At each budget, we freeze the selected feature sets and evaluate them with the target TFM on the official test split using the matched seed. We report paired test utility differences at matched costs, separately by feature source and metric.
+\paragraph{Does the tree ranking help?}
+For each feasible replay, we compare the tree shortlist with a uniform random subset of the same size $K$. The target reranks both shortlists, and we compare their validation regret. This diagnostic holds the number of target evaluations fixed. The budget comparison additionally accounts for the cost of screening.
 
-\paragraph{When is proxy feedback useful?}
-We examine how the hybrid policy's advantage over direct TFM search relates to tree--TFM preference agreement, repeat reliability, variation in target utility relative to repeat variability, and the relative evaluation cost of the proxy. These task-level analyses are descriptive.
+\paragraph{When does screening help?}
+We relate task-level test gains to cross-seed tree--TFM rank agreement, the proxy-to-target cost ratio, repeat reliability, and the spread of target utilities relative to seed variability. These associations are descriptive.
 
 \subsection{Ablation: Evaluator Sensitivity}
 \label{sec:rq3:models}
 
-To assess whether the efficiency trade-offs are specific to LightGBM and Kumo, we repeat the comparisons for all nine tree--TFM pairs from our evaluator panel (Section~\ref{sec:design:benchmarks}), keeping the candidate pools and cost protocol fixed.
+We repeat the comparisons for all nine tree--TFM pairs in Section~\ref{sec:design:benchmarks}, keeping candidates fixed and recalculating budgets for each target. This tests whether the trade-off depends on the choice of proxy or target.
+
+\subsection{Planned Figures and Tables}
+\label{sec:rq3:outputs}
+
+\paragraph{Figure 5. Search efficiency.}
+Budget curves will show absolute validation regret and paired test utility gains over direct TFM search, with feasible coverage at each budget. Separate classification and regression panels will show whether validation gains carry over to test data.
+
+\paragraph{Figure 6. Conditions for effective screening.}
+Task-level plots will relate the test gain from reranking over direct search to rank agreement and relative proxy cost at a fixed budget. An appendix figure will compare tree-ranked and random shortlists of equal size.
+
+\paragraph{Sensitivity table.}
+We will report test gains, actual spend, and coverage by feature source for the primary model pair and by evaluator pair within each source. Matched tasks will support comparisons across sources with different availability.
