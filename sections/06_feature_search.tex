@@ -7,7 +7,7 @@ Given a fixed set of candidates, should we spend the evaluation budget entirely 
 \label{sec:rq3:main}
 
 \paragraph{Experimental setup.}
-Across the 21 RelBench tasks, we compare policies separately for each of the five feature pools in Section~\ref{sec:design:construction}. We reuse RQ1's 30 frozen candidates per task and pool and apply the sampling rule in Section~\ref{sec:rq1:main} to the TFM-feedback pool. LightGBM is the primary proxy and Kumo Tabular Large the target. We replay each policy separately for each of the five evaluation seeds in Section~\ref{sec:design:protocol}.
+We compare policies across all five pools, reusing the 30 candidates frozen in RQ1 for each available task and pool (Section~\ref{sec:rq1:main}). LightGBM is the primary proxy and Kumo Tabular Large the target. We replay each policy separately for each of the five seeds, using only that seed's scores and costs (Section~\ref{sec:design:protocol}).
 
 \paragraph{Search policies.}
 Each policy selects a feature set using only the official validation scores it obtains from the fixed candidate pool $\mathcal{C}$.
@@ -18,16 +18,16 @@ Each policy selects a feature set using only the official validation scores it o
 \end{itemize}
 
 \paragraph{Budgets and actual cost.}
-Within each task, pool, and seed, we set budget limits of 25\%, 50\%, 75\% and 100\% of the cost of evaluating all candidates with the target. We estimate sequential cost by summing measured evaluation times, including incremental feature materialization. Shared construction and final test evaluation are excluded. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
+Within each task, pool, and seed, we set budget limits of 25\%, 50\%, 75\% and 100\% of the cost of evaluating all candidates with the target. We estimate sequential cost by summing measured evaluation times, including incremental feature materialization. We exclude the cost of constructing the fixed pools (including RelAgent searches and five-seed selection) and of final test evaluation. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
 \begin{equation}
 C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
 \sum_{S\in\mathcal{S}_K}c_M(S).
 \label{eq:rq3:cost}
 \end{equation}
-We record actual spend, which can fall below the limit when candidates run out. Reranking requires at least one target evaluation after screening. At each budget we compare policies on common feasible runs and report coverage.
+We record actual spend, which can fall below the limit when candidates run out. Reranking requires at least one target evaluation after screening. At each budget we compare policies on common feasible runs and report coverage. The appendix reports validation regret and feasibility in five-percentage-point increments from 5\% to 100\%.
 
 \paragraph{Held-out performance and validation regret.}
-Our primary comparison is the paired difference in target test utility between screening with reranking and direct TFM search under the same budget limit. We freeze selections before scoring them on the official test split with the matched seed. Tree-only search shows what transfers without target feedback.
+Our primary comparison is the paired difference in target test utility between screening with reranking and direct TFM search under the same budget limit. At the four main budgets, we freeze selections before scoring them on the official test split with the matched seed. Tree-only search shows what transfers without target feedback.
 
 To assess selection quality on validation data, we measure the gap between the best target utility in $\mathcal{C}$ and that of the set $S_\pi(B;r)$ selected by policy $\pi$ at budget $B$ and seed $r$.
 \begin{align}

@@ -3,11 +3,11 @@
 
 We ask whether trees and TFMs rank the same feature sets similarly, how often they consistently prefer opposite alternatives, and how using a tree to choose between sets affects a target TFM.
 
-\subsection{Main Experiment: Feature Preference Agreement}
+\subsection{Feature Preference Agreement across Sources}
 \label{sec:rq1:main}
 
 \paragraph{Experimental setup.}
-For each of the 21 tasks, we construct a pool $\mathcal{H}$ of temporal features using manual templates for event counts, distinct-entity counts, and recency over different windows. We uniformly sample 30 distinct subsets of size $\lfloor|\mathcal{H}|/2\rfloor$ and freeze them across all six predictors and five evaluation seeds (Section~\ref{sec:design:protocol}). All three analyses use validation predictions only. We use the full validation split for rankings and reversals, then split it by entity for the selection analysis.
+Across the 21 tasks, we analyze each available feature pool $\mathcal{H}$ from Section~\ref{sec:design:construction} separately. We uniformly sample 30 distinct subsets of size $\lfloor|\mathcal{H}|/2\rfloor$ and freeze them across all six predictors and five evaluation seeds (Section~\ref{sec:design:protocol}). We document and exclude task--pool combinations with fewer than 30 valid candidates. All three analyses use validation predictions only. We use the full validation split for rankings and reversals, then split it by entity for the selection analysis.
 
 \paragraph{Preference agreement.}
 For each predictor and seed, we rank candidates by utility. For each model pair, we average Spearman correlations over all ordered pairs of distinct seeds. Comparing a predictor with itself across seeds gives a repeat-reliability reference. Let $\rho_{\mathrm{TT}}$, $\rho_{\mathrm{FF}}$, and $\rho_{\mathrm{TF}}$ denote mean correlations for distinct tree--tree, TFM--TFM, and tree--TFM pairs. The family agreement gap is
@@ -31,24 +31,24 @@ We split validation entities into two fixed folds, keeping all rows of each enti
 
 Signed regret is the target's utility under self-selection minus its utility under the alternative selector. Positive values favor self-selection. We average over candidate pairs, both fold directions, and ordered pairs of distinct seeds, summarizing tree and other-TFM selectors separately for each target. Random selection indicates how much the choice matters. This diagnostic concerns a single two-way decision. RQ3 studies selection among many candidates under a budget.
 
-\subsection{Ablation 1: Labeled-Example Budget}
+\subsection{Sensitivity to the Labeled-Example Budget}
 \label{sec:rq1:context}
 
-Does agreement depend on how many labeled examples the models receive? We repeat all three analyses at 2,048, 8,192, and 32,768 rows on the same 13 tasks with more than 32,768 eligible examples. For each seed, trees and TFMs share nested samples from one random permutation, restored to the original row order. Candidates, evaluation rows, and other model settings remain fixed. We report training-row overlap across seeds.
+Does agreement depend on how many labeled examples the models receive? We hold the manual-template candidates fixed and repeat all three analyses at 2,048, 8,192, and 32,768 rows on the same 13 tasks with more than 32,768 eligible examples. For each seed, trees and TFMs share nested samples from one random permutation, restored to the original row order. Evaluation rows and other model settings remain fixed. We report training-row overlap across seeds.
 
-\subsection{Ablation 2: Feature Pool Sensitivity}
+\subsection{Sensitivity to Feature Construction Methods}
 \label{sec:rq1:source}
 
-Do the findings extend beyond manual templates? We repeat the three analyses with depth-three DFS, tree-feedback RelAgent ($\mathcal{H}_{\mathrm{tree}}$ from Section~\ref{sec:design:construction}), and expert SQL features from the RelBench user study~\citep{robinson2024relbench}.\footnote{\url{https://github.com/snap-stanford/relbench-user-study}} We adapt expert SQL to the benchmark tasks under the same temporal constraints. For each pool, we apply the 30-candidate half-pool sampling rule and default evaluation protocol. We compare sources on matched tasks and seeds, documenting pool sizes, candidate widths, and exclusions when fewer than 30 distinct valid candidates are available. Widths can vary across sources, so this ablation assesses robustness across feature spaces.
+Does agreement depend on how the features were constructed? We compare the five pools on matched tasks and seeds at the default labeled-example budget. In particular, comparing RelAgent-LightGBM with RelAgent-Kumo tests whether preference patterns vary with the predictor that guided discovery. We report pool sizes and candidate widths because sampling half of each pool can yield different numbers of features.
 
 \subsection{Planned Figures and Tables}
 \label{sec:rq1:outputs}
 
 \paragraph{Figure 1. Preference agreement.}
-A $6\times6$ heatmap will show cross-seed rank correlations, with each model's repeat reliability on the diagonal. A second panel will plot $G$ by task to show whether a family gap is widespread or concentrated in a few tasks.
+For each source, a $6\times6$ heatmap will show cross-seed rank correlations, with each model's repeat reliability on the diagonal. A second panel will plot $G$ by task to show whether a family gap is widespread or concentrated in a few tasks.
 
 \paragraph{Figure 2. Reversals and selection regret.}
 The first panel will show reversal rates alongside coverage for all three model-pair groups, making clear how often stable comparisons are possible. The second will plot task-level regret and aggregate means for tree, other-TFM, and random selectors relative to target self-selection. Separate classification and regression panels will show the predictive cost of delegating a choice.
 
 \paragraph{Robustness table.}
-Two blocks will report $G$, coverage, reversal rate, and selection regret by labeled-example budget and feature source. Each comparison will include the manual-template baseline at 8,192 rows on the same tasks and report the task count so readers can distinguish sensitivity to the experimental setting from changes in task coverage.
+Two blocks will report $G$, coverage, reversal rate, and selection regret by labeled-example budget and feature source. The budget block will include the 8,192-row control. The source block will compare all five pools on their common tasks. Both blocks will report task counts.
