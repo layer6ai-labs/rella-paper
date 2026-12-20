@@ -22,7 +22,7 @@ To distinguish persistent conflicts from near ties and fluctuations across seeds
 \[
 d_M^{(r)}=q_M(S_a,V;r)-q_M(S_b,V;r).
 \]
-A preference is stable if all five differences exceed $\epsilon$ or all fall below $-\epsilon$. We use $\epsilon=0.005$ for AUROC and $0.01$ for negative NMAE, and examine sensitivity to these margins in the appendix.
+A preference is stable if all five differences exceed $\epsilon$ or all fall below $-\epsilon$. We use the margins in Section~\ref{sec:design:protocol} and vary them in Appendix~\ref{app:preference}.
 
 For each model pair, \emph{coverage} is the fraction of candidate pairs on which both models have stable preferences. The \emph{reversal rate} is the fraction of these jointly stable pairs on which the models prefer opposite candidates. We report both measures for tree--tree, TFM--TFM, and tree--TFM pairs to assess whether conflicts are more frequent across families. We report the number of model pairs with positive coverage and average reversal rates only over those pairs. A low reversal rate indicates agreement only among comparisons with stable preferences for both models and should therefore be interpreted alongside coverage.
 
@@ -31,17 +31,17 @@ How much test utility does a target TFM gain or lose when a tree chooses its fea
 
 After freezing all choices, we evaluate both selections with the target TFM on the test split, using the same seed and training rows as in validation. \emph{Signed regret} is the target's test utility under self-selection minus its test utility under the alternative selector. Positive values favor self-selection. Negative values mean the alternative selector chose better for the test period. For each target, we average regret over all 435 candidate pairs and five seeds, reporting trees and other TFMs separately.
 
-If trees match self-selection and both beat random choice, trees preserve the benefit of selection. If all three perform similarly, neither model shows a clear advantage over chance. RQ3 extends this two-way decision to many candidates under a budget.
+Gains on some pairs can offset losses on others. We also report the \emph{loss rate}, the fraction of decisions within each task with regret above $\epsilon$. Random selection shows how much either model gains from choosing deliberately. Section~\ref{sec:discussion} examines whether agreement or regret more closely tracks the gains from discovery and screening.
 
 \subsection{Sensitivity to the Labeled-Example Budget}
 \label{sec:rq1:context}
 
-With fewer labeled examples, even a single predictor's ranking may vary across seeds. We test whether additional examples make rankings more reproducible and change the cost of delegating selection to a tree. We hold the manual-template candidates fixed and repeat all three analyses at 2,048, 8,192, and 32,768 rows on the same 13 tasks with more than 32,768 eligible examples. For each seed, trees and TFMs share nested samples from one random permutation, restored to the original row order. Evaluation rows and other model settings remain fixed. 
+With fewer labeled examples, even a single predictor's ranking may vary across seeds. We test whether additional examples make rankings more reproducible and change the cost of delegating selection to a tree. We hold the manual-template candidates fixed and repeat all three analyses at 2,048, 8,192, and 32,768 rows on the same 13 tasks with more than 32,768 eligible examples. For each seed, trees and TFMs share nested samples from one random permutation, restored to the original row order. Evaluation rows and other model settings remain fixed.
 
 \subsection{Sensitivity to Feature Construction Methods}
 \label{sec:rq1:source}
 
-Do agreement and selection regret depend on how features were constructed? We compare the five pools on the same tasks and seeds at the default labeled-example budget so that differences in task coverage cannot drive the comparison. In particular, comparing RelAgent-LightGBM with RelAgent-Kumo tests whether preference patterns vary with the predictor that guided discovery. We report pool sizes and candidate widths because sampling half of each pool can yield different numbers of features.
+Do agreement and selection regret depend on how features were constructed? We compare the five pools on the same tasks and seeds at the default labeled-example budget so that differences in task coverage cannot drive the comparison. In particular, comparing RelAgent-LightGBM with RelAgent-Kumo tests whether preference patterns vary with the predictor that guided discovery. Candidate widths can differ across pools. Appendix~\ref{app:preference} varies the fraction sampled. For the analysis linking RQ1 to discovery and screening, we measure LightGBM--Kumo agreement separately on manual templates and DFS. Both sources provide candidates constructed without either RelAgent search.
 
 \subsection{Planned Figures and Tables}
 \label{sec:rq1:outputs}
@@ -50,7 +50,7 @@ Do agreement and selection regret depend on how features were constructed? We co
 For each source, a $6\times6$ heatmap will show cross-seed rank correlations, with each model's repeat reliability on the diagonal. A second panel will plot $G$ by task to show whether a family gap is widespread or concentrated in a few tasks.
 
 \paragraph{Figure 2. Reversals and selection regret.}
-The first panel will show reversal rates alongside coverage for all three model-pair groups, making clear how often stable comparisons are possible. The second will plot signed test regret by task and on average for trees, other TFMs, and random selection relative to target self-selection. We will show classification and regression separately, with zero marking parity with self-selection.
+The first panel will show reversal rates alongside coverage for all three model-pair groups, making clear how often stable comparisons are possible. The second will pair mean signed test regret with the fraction of decisions losing more than $\epsilon$ relative to self-selection. We will show task-level and aggregate results for trees, other TFMs, and random choice, separating classification from regression.
 
 \paragraph{Robustness table.}
 Two blocks will report $G$, coverage, reversal rate, and selection regret by labeled-example budget and feature source. The budget block will include the 8,192-row control. The source block will compare all five pools on their common tasks. Both blocks will report task counts.

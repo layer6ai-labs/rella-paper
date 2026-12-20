@@ -1,3 +1,17 @@
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
+\paragraph{When does preference agreement matter?}
+A tree can be a useful guide to existing candidates even if a TFM would discover better ones. We examine these possibilities together for LightGBM and Kumo, the pair common to all three questions. For each task, we measure their RQ1 validation rank correlation on manual templates and DFS separately. Neither source depends on the RelAgent searches whose outputs we evaluate in RQ2.
+
+\paragraph{Discovery.}
+We ask whether stronger agreement accompanies smaller gains from Kumo feedback ($\Delta_{\mathrm{Kumo}}$). We also examine the interaction $I$. If both models benefit equally from Kumo-guided features, a positive transfer gain alone gives little evidence that Kumo needs features tailored to it. Conversely, persistent gains specific to Kumo despite strong agreement would suggest that rankings on fixed candidates miss differences in what the agent discovers.
+
+\paragraph{Screening.}
+To avoid measuring agreement and screening on the same candidates, we relate agreement on manual templates to screening on DFS, then reverse the sources. At the 50\% budget, we compare the ranking benefit with the test gain over direct search. Even with high agreement, the tree may miss the top candidates or a random shortlist may already contain a near-optimal set. If the tree does improve the shortlist, the opportunity cost of screening can still erase this benefit (Section~\ref{sec:rq3:main}).
+
+\paragraph{Figure 7. From preference to downstream gains.}
+Two panels will share a horizontal axis showing LightGBM--Kumo validation agreement. The vertical axes will show Kumo's test gain from its own feedback and its test gain from screening over direct search. We hypothesize a negative association in the first panel and a positive one in the second. We also ask whether pairwise regret tracks these gains more closely than rank agreement does. This comparison is retrospective because regret uses test outcomes. Appendix~\ref{app:joint} specifies matching and sensitivity checks.
+
+\paragraph{Scope.}
+These associations describe the observed tasks and cannot establish causality or predict outcomes on new databases. We vary feedback and model description together in one agent. Only LightGBM and Kumo guide discovery. The other four predictors test transfer of the resulting features. The screening results apply to fixed candidate pools and depend on hardware and feature availability.
