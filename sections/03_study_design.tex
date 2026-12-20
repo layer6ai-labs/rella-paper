@@ -77,16 +77,11 @@ We study 21 entity-level tasks from seven RelBench v3 databases~\citep{robinson2
 \subsection{Common Evaluation Protocol}
 \label{sec:design:protocol}
 
-\paragraph{Temporal validity and splits.}
-Features use only events strictly before prediction and fields observable at that time. Feature construction excludes task labels and protected target fields. Fitting and context use only official training examples whose outcome windows have ended and whose labels are available strictly before the evaluation period.
-
-RQ1 measures preferences on official validation data. Validation utility guides discovery in RQ2 and selection in RQ3. Search cannot access test labels or test-period records. We evaluate on the official test split only after freezing feature sets, policies, budgets, and model configurations. Where prior studies inspected test scores, we interpret these comparisons as benchmark replications.
+\paragraph{Temporal validity.}
+Features use only information available before each prediction timestamp and exclude task labels and protected target fields. Training and context examples must have fully observed outcomes before the evaluation period. Feature discovery and selection use no test data.
 
 \paragraph{Matched evaluation.}
-For each task, evaluation phase, and seed, we uniformly sample up to 8,192 eligible rows without replacement, using all rows if fewer are available. Within each comparison, trees and TFMs share these rows, raw feature values for each candidate, and evaluation examples. Preprocessing is fitted only on the sampled rows. Five downstream seeds measure variation in evaluating fixed sets. Independent search repetitions measure variation in discovery. We hold sampled candidate sets fixed across evaluators and vary random search orders within each replay experiment.
+By default, we sample up to 8,192 eligible training examples uniformly without replacement for each task and seed. Trees train on these rows and TFMs use them as context. All predictors share the same sampled rows, raw feature values, and evaluation examples. We fit preprocessing on the sampled rows alone and evaluate each fixed feature set with five seeds.
 
 \paragraph{Utility.}
-Utility is AUROC from positive-class probabilities for classification and the negative of normalized mean absolute error (NMAE) for regression. Higher values are better. We divide MAE by the sample standard deviation of all official training targets for that task. Trees optimize binary log loss or absolute error. TFMs use native median predictions for regression.
-
-\paragraph{Reporting.}
-We score each run separately and summarize paired comparisons within tasks, distinguishing evaluation-seed variability from search variability. We report classification and regression effects separately, weighting tasks equally within each database and then databases equally. We check sensitivity by leaving out one database at a time. We report task coverage, exclusions, and failed evaluations. Overlapping candidate pairs and repeated evaluations do not count as independent tasks.
+We use AUROC for classification and negative normalized mean absolute error (NMAE) for regression, so higher utility is always better. We normalize MAE by the sample standard deviation of all official training targets for the task. We report classification and regression separately, averaging tasks equally within each database and then weighting databases equally.
