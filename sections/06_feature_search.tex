@@ -18,7 +18,7 @@ Each policy selects a feature set using only the official validation scores it o
 \end{itemize}
 
 \paragraph{Budgets and actual cost.}
-Within each task, pool, and seed, we set budget limits of 10\%, 25\%, 50\%, and 100\% of the cost of evaluating all candidates with the target. We estimate sequential cost by summing measured evaluation times, including incremental feature materialization. Shared construction and final test evaluation are excluded. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
+Within each task, pool, and seed, we set budget limits of 25\%, 50\%, 75\% and 100\% of the cost of evaluating all candidates with the target. We estimate sequential cost by summing measured evaluation times, including incremental feature materialization. Shared construction and final test evaluation are excluded. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
 \begin{equation}
 C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
 \sum_{S\in\mathcal{S}_K}c_M(S).
