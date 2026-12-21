@@ -34,7 +34,7 @@ For a relational database $\mathcal{D}$, an entity-level prediction task consist
 \end{equation}
 where $\mathcal{D}_{<t_i}$ contains the information available before prediction, including observable static attributes. Features can be implemented as SQL queries over related tables. A \emph{feature pool} $\mathcal{H}$ contains individual features. A \emph{candidate pool} $\mathcal{C}$ contains feature sets sampled from $\mathcal{H}$.
 
-Let $q_M(S,V;r)$ denote the utility of predictor $M$ on examples $V$ using feature set $S$. Run $r$ specifies the labeled training or context rows and the model seed. Mean utility over $R$ runs is
+\textcolor{red}{Let $q_M(S,V;r)$ denote the utility of predictor $M$ on examples $V$ using feature set $S$}. Run $r$ specifies the labeled training or context rows and the model seed. Mean utility over $R$ runs is
 \begin{equation}
     Q_M(S,V)=\frac{1}{R}\sum_{r=1}^{R}q_M(S,V;r).
     \label{eq:predictive_utility}
@@ -54,7 +54,7 @@ Four construction methods yield five feature pools.
 \end{itemize}
 
 \paragraph{Model-informed discovery with RelAgent.}
-In the original RelAgent, the agent proposes SQL features and chooses a predictor and its configuration. To study feature discovery for a given predictor, we fix the predictor and its configuration throughout each search. Both variants use GPT-6.1 Terra with the same tools and prompt template.
+In the original RelAgent, the agent proposes SQL features and chooses a predictor and its configuration. To study feature discovery for a given predictor, we fix the predictor and its configuration throughout each search. Both variants use \textcolor{red}{GPT-6.1 Terra} with the same tools and prompt template.
 
 The \emph{feedback model} $F$ scores each proposed feature set on the official validation split. The resulting score guides the agent's next revision. We use LightGBM in \emph{RelAgent-LightGBM} and Kumo Tabular Large in \emph{RelAgent-Kumo}. The \emph{target model} $M$ uses the selected features for downstream prediction and may differ from $F$.
 
