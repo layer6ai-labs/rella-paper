@@ -31,7 +31,7 @@ How much test utility does a target TFM gain or lose when a tree chooses its fea
 
 After freezing all choices, we evaluate both selections with the target TFM on the test split, using the same seed and training rows as in validation. \emph{Signed regret} is the target's test utility under self-selection minus its test utility under the alternative selector. Positive values favor self-selection. Negative values mean the alternative selector chose better for the test period. For each target, we average regret over all 435 candidate pairs and five seeds, reporting trees and other TFMs separately.
 
-Gains on some pairs can offset losses on others. We also report the \emph{loss rate}, the fraction of decisions within each task with regret above $\epsilon$. Random selection shows how much either model gains from choosing deliberately. Section~\ref{sec:discussion} examines whether agreement or regret more closely tracks the gains from discovery and screening.
+Gains on some pairs can offset losses on others. We also report the \emph{loss rate}, the fraction of decisions within each task with regret above $\epsilon$. Random selection shows how much either model gains from choosing deliberately. Section~\ref{sec:discussion} examines whether agreement or regret more closely tracks the gains from discovery and final selection.
 
 \subsection{Sensitivity to the Labeled-Example Budget}
 \label{sec:rq1:context}
@@ -41,7 +41,7 @@ With fewer labeled examples, even a single predictor's ranking may vary across s
 \subsection{Sensitivity to Feature Construction Methods}
 \label{sec:rq1:source}
 
-Do agreement and selection regret depend on how features were constructed? We compare the five pools on the same tasks and seeds at the default labeled-example budget so that differences in task coverage cannot drive the comparison. In particular, comparing RelAgent-LightGBM with RelAgent-Kumo tests whether preference patterns vary with the predictor that guided discovery. Candidate widths can differ across pools. Appendix~\ref{app:preference} varies the fraction sampled. For the analysis linking RQ1 to discovery and screening, we measure LightGBM--Kumo agreement separately on manual templates and DFS. Both sources provide candidates constructed without either RelAgent search.
+Do agreement and selection regret depend on how features were constructed? We compare the five pools on the same tasks and seeds at the default labeled-example budget so that differences in task coverage cannot drive the comparison. In particular, comparing RelAgent-LightGBM with RelAgent-Kumo tests whether preference patterns vary with the predictor that guided discovery. Candidate widths can differ across pools. Appendix~\ref{app:preference} varies the fraction sampled. For the analysis linking RQ1 to discovery and final selection, we measure LightGBM--Kumo agreement separately on manual templates and DFS. Both sources provide candidates constructed without either RelAgent search.
 
 \subsection{Planned Figures and Tables}
 \label{sec:rq1:outputs}

@@ -1,64 +1,52 @@
-\section{Feature Selection Efficiency (RQ3)}
+\section{Feature Selection (RQ3)}
 \label{sec:search}
 
-Given a fixed set of candidates, should we spend the evaluation budget entirely on the target TFM or use a tree to screen candidates first? Screening pays off if the improvement in candidate quality outweighs the loss of direct TFM evaluations.
+Suppose a practitioner has several feature sets from a tree-guided search. Is it worth asking the target TFM to choose among them? We first measure the value of changing the final selector. We then ask how much of that value a short list of candidates can recover.
 
-\subsection{Main Experiment: Proxy-Guided Feature Search}
+\subsection{Who Should Select the Feature Set?}
 \label{sec:rq3:main}
 
-\paragraph{Experimental setup.}
-We compare policies across all five pools, reusing the 30 candidates frozen in RQ1 for each available task and pool (Section~\ref{sec:rq1:main}). LightGBM is the primary proxy and Kumo Tabular Large the target. We replay each policy separately for each of the five seeds, using only that seed's scores and costs (Section~\ref{sec:design:protocol}).
+We reuse the six traces per task from Section~\ref{sec:transfer}. Each comparison holds the entire trace fixed, including the number, composition, and width of the alternatives. LightGBM and Kumo each select their highest-scoring set on validation. Kumo makes the final predictions in both cases.
 
-\paragraph{Search policies.}
-Each policy sees only the validation scores it obtains. For each task, pool, and seed, we share 100 random candidate orders between the first two policies and reuse each order across budgets.
-\begin{itemize}
-    \item \textbf{Direct TFM search} evaluates candidates in uniformly random order with the target and selects the highest-scoring set evaluated.
-    \item \textbf{Tree-only search} evaluates candidates in the same order with the tree and transfers its top choice to the target.
-    \item \textbf{Tree screening with TFM reranking} scores all candidates with the tree, then spends the remaining budget evaluating candidates in descending proxy order with the target. It selects the best target-scored set.
-\end{itemize}
-
-\paragraph{Budgets and actual cost.}
-Within each task, pool, and seed, we set budget limits of 25\%, 50\%, 75\% and 100\% of the cost of evaluating all candidates with the target. Our main comparison assumes precomputed features. We sum sequential times for preprocessing, fitting or context preparation, and validation prediction. Discovery, pool construction, and final test scoring fall outside this budget. Appendix~\ref{app:search} adds on-demand materialization costs with caching. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
+For LightGBM discovery, the primary gain from Kumo selection is the difference within the first row of Table~\ref{tab:rq2:cross},
 \begin{equation}
-C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
-\sum_{S\in\mathcal{S}_K}c_M(S).
-\label{eq:rq3:cost}
+ \Delta_{\mathrm{sel}}=B-A.
+ \label{eq:rq3:gain}
 \end{equation}
-At each budget we compare policies on common feasible runs and report actual spend and the fraction of runs covered. Reranking requires enough time for screening and at least one target evaluation.
-
-\paragraph{Held-out performance and validation regret.}
-Our primary comparison is the paired difference in target test utility between screening with reranking and direct TFM search under the same budget limit. At the four main budgets, we freeze selections before scoring them on the official test split with the matched seed. Tree-only search shows what transfers without target feedback.
-
-To assess selection quality on validation data, we measure the gap between the best target utility in $\mathcal{C}$ and that of the set $S_\pi(B;r)$ selected by policy $\pi$ at budget $B$ and seed $r$.
-\begin{align}
-R_\pi(B;r) &= \max_{S\in\mathcal{C}}q_M(S,V;r)\nonumber\\
-&\quad-q_M(S_\pi(B;r),V;r).
-\label{eq:rq3:regret}
-\end{align}
-We also report the fraction of selections within the practical margins of Section~\ref{sec:design:protocol}. Exhaustive target scores serve only as a retrospective reference.
-
-\paragraph{When does screening pay off?}
-Screening can improve the shortlist but leave fewer target evaluations. To separate these effects, let $U_S$ and $U_D$ be the selected candidates' target validation utilities under screening and direct search at the same budget. Let $U_K$ be the best target validation utility among $K$ uniformly sampled candidates, where $K$ is the number reranked after screening. Then
+Here Kumo first enters the pipeline at final selection. After Kumo discovery the corresponding gain is $D-C$. Their difference,
 \[
- U_S-U_D =
- \underbrace{(U_S-U_K)}_{\text{ranking benefit}}
- -\underbrace{(U_D-U_K)}_{\text{opportunity cost}}.
+ I_{\mathrm{stage}}=(D-C)-(B-A),
 \]
-The first term compares equal numbers of target evaluations. The second measures what direct search gains by spending the screening time on the target. We average both terms over the same random orders. Section~\ref{sec:discussion} asks whether RQ1 agreement tracks the ranking benefit and whether it carries over to test performance after accounting for cost.
+measures how the value of Kumo selection varies with the discovery model. For example, a large $B-A$ and a small $D-B$ would suggest that Kumo can improve a tree's choice with little further benefit from guiding discovery.
 
-\subsection{Ablation: Evaluator Sensitivity}
-\label{sec:rq3:models}
+We report both gains and how often the selectors choose different sets. A uniformly random choice from each trace shows how much either selector improves on chance. Singleton traces contribute zero to the selection contrast. We also report results on pairs where both traces contain at least two candidates.
 
-We repeat the comparisons for all nine tree--TFM pairs in Section~\ref{sec:design:benchmarks}, keeping candidates fixed and recalculating budgets for each target. This tests whether the trade-off depends on the choice of proxy or target.
+\subsection{How Many Target Evaluations Are Needed?}
+\label{sec:rq3:budget}
+
+For a trace of $n$ candidates, exhaustive Kumo selection uses $n$ validation evaluations per seed. Tree-only selection uses no Kumo evaluations. Between these endpoints, LightGBM ranks all $n$ candidates and Kumo chooses the set with the highest validation score among the top $k$. We compare this policy with Kumo selecting from $k$ uniformly sampled candidates, using 100 random orders shared across budgets. This comparison isolates the value of tree ranking at the same number of Kumo evaluations.
+
+For the tree and random shortlists we use caps $K\in\{2,3,5,10,15\}$ with $k=\min(K,n)$. Reranking one set cannot change the tree's choice. When $k=n$ the count comparison uses exhaustive Kumo selection directly and skips tree scoring. For each cap we report actual evaluations, the fraction of traces exhausted, and results restricted to $n>K$. All policies operate on the same frozen candidates and see only the scores they request.
+
+\paragraph{Gap to exhaustive selection.}
+Let $U_{\mathrm{full}}$ and $U_K$ denote Kumo test utility after exhaustive selection and after reranking at cap $K$, respectively. We report the paired gap
+\begin{equation}
+ R(K)=U_{\mathrm{full}}-U_K.
+ \label{eq:rq3:regret}
+\end{equation}
+At zero, $U_0$ is the utility of the tree choice. The gap can be negative because the best validation set need not be best on test. We report the entire curve separately by discovery model and task type. We summarize the curve by the smallest tested cap, including zero, for which the upper endpoint of the exploratory 95\% interval for the mean gap is below $\epsilon$ (Section~\ref{sec:design:protocol}). We exclude caps that exhaust every trace from this summary. We report when no partial budget qualifies or coverage is insufficient to estimate an interval. These summaries use test results retrospectively and do not tune the policy for an individual task.
+
+\paragraph{Time at a matched budget.}
+Fewer Kumo evaluations need not save time. We charge for ranking the full trace with LightGBM and compare reranking with direct Kumo evaluation in random order at the same time limit. Appendix~\ref{app:search} separates the validation benefit of a better shortlist from the cost of giving up Kumo evaluations and checks the resulting choices on test.
 
 \subsection{Planned Figures and Tables}
 \label{sec:rq3:outputs}
 
-\paragraph{Figure 5. Feature selection efficiency.}
-Budget curves will show absolute validation regret and paired test utility gains over direct TFM search, with feasible coverage at each budget. Separate classification and regression panels will show whether validation gains carry over to test data.
+\paragraph{Figure 5. Where does Kumo help?}
+We will plot both selection gains and both discovery gains by task and report the interaction computed from Table~\ref{tab:rq2:cross}.
 
-\paragraph{Figure 6. Conditions for effective screening.}
-At the 50\% budget, we will plot ranking benefit against opportunity cost by task and source. Points above the diagonal favor screening on validation. We will mark the corresponding test gains to show where this advantage persists.
+\paragraph{Figure 6. Limited target evaluation.}
+We will plot signed test gaps for tree shortlists and random shortlists against target evaluations and elapsed time, marking tree-only and exhaustive selection. Panels will separate both trace sources and task types.
 
 \paragraph{Sensitivity table.}
-We will report test gains, actual spend, and coverage by feature source for the primary model pair and by evaluator pair within each source. Matched tasks will support comparisons across sources with different availability.
+We will report coverage, actual cost, and gains for alternative selectors and targets on the same traces (Appendix~\ref{app:search}).
