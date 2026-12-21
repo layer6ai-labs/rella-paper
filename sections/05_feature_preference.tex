@@ -1,62 +1,34 @@
-\section{Relational Feature Transferability (RQ2)}
+\section{Who Should Guide Discovery? (RQ2)}
 \label{sec:transfer}
 
-Does a target TFM benefit from guiding feature discovery itself? Models that agree on fixed candidates in RQ1 may still lead an agent to explore different joins or aggregations. We compare the resulting feature sets on the same target and check whether other predictors share any gains.
+Two models can agree on which order count works best without ever seeing a feature for product diversity. We now let each model guide the agent's choice of what to explore. We compare the resulting feature sets on the same target, Kumo.
 
-\subsection{Main Experiment: Model-Informed Feature Discovery and Transfer}
+\paragraph{Paired searches.}
 \label{sec:rq2:main}
-
-\paragraph{Phase 1. Paired feature discovery.}
-We use all three pairs of searches per task from Section~\ref{sec:design:construction}. Within each pair, both variants share up to 8,192 eligible training rows, data splits, generation settings, and initialization. Their prompts differ only in a brief description of the feedback model's learning paradigm, input handling, and fixed configuration. We supply no model-specific feature heuristics. The comparison captures the joint effect of predictive feedback and basic model information.
-
-Each search has a 60-turn limit and the same stopping, timeout, and failure rules. Failed attempts consume turns. We freeze the LightGBM and Kumo search outputs $S_{\mathrm{tree},s}$ and $S_{\mathrm{TFM},s}$ for every repetition $s$. To characterize search effort, we report attempted and successful evaluations, distinct sets evaluated, failure rates, and search time in the appendix.
-
-\paragraph{Phase 2. Matched cross-evaluation.}
-For all three search pairs, we retain validation and test utilities for every frozen set on all six predictors using the same five seeds. We freeze all choices and evaluation settings before test scoring. LightGBM and Kumo form the primary comparison (Table~\ref{tab:rq2:cross}). The other four predictors test how well these features transfer beyond the feedback models. Appendix~\ref{app:transfer} compares validation and test gains.
+In each of three repetitions, both RelAgent variants use \textcolor{red}{GPT-6.1 Terra} with the same tools, initialization, generation settings, data splits and up to 8,192 shared training rows. We fix each evaluator's configuration. The agent sees its validation scores and a short description of its learning paradigm, input handling and settings. The two prompts differ only in this description. Neither gives model-specific feature advice. Both searches allow up to 60 turns, including failed attempts, and share stopping and timeout rules.
 
 \begin{table}[t]
-\caption{Paired cross-evaluation. Each cell A--D is the mean test utility over five evaluation seeds for one task and search pair. Each column holds the downstream predictor fixed.}
+\caption{Test utility for one task and search pair, averaged over five seeds. Read down a column to compare the two feature sets on the same predictor.}
 \label{tab:rq2:cross}
 \centering
 \small
-\begin{tabular}{lcc}
+\begin{tabular}{@{}lcc@{}}
 \toprule
-Search feedback & LightGBM & Kumo \\
+Discovery guided by & LightGBM target & Kumo target \\
 \midrule
 LightGBM & $A$ & $B$ \\
 Kumo & $C$ & $D$ \\
 \midrule
-Gain from Kumo feedback & $C-A$ & $D-B$ \\
+Gain from Kumo guidance & $C-A$ & $D-B$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{Transfer gain and model specificity.}
-For each task and predictor $M$, we compute the paired gain on the test split $V_{\mathrm{test}}$ and average over searches.
-\begin{align}
-d_{M,s} &= Q_M(S_{\mathrm{TFM},s},V_{\mathrm{test}})\nonumber\\
-&\quad-Q_M(S_{\mathrm{tree},s},V_{\mathrm{test}}),\\
-\Delta_M &= \tfrac{1}{3}\sum_{s=1}^{3}d_{M,s}.
-\label{eq:rq2:transfer}
-\end{align}
-Our primary outcome is $\Delta_{\mathrm{Kumo}}$, the mean of $D-B$. The interaction $I=\Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}$ measures how much more Kumo gains than LightGBM. Both predictors can improve even when $I>0$. Stronger evidence of specialization arises when each predictor favors features discovered with its own feedback by more than the practical margin in Section~\ref{sec:design:protocol} and the pattern persists across searches. Section~\ref{sec:discussion} asks whether tasks with weaker validation agreement in RQ1 show larger $\Delta_{\mathrm{Kumo}}$ and whether those gains are specific to Kumo.
+\paragraph{Does Kumo benefit?}
+We freeze both outputs and evaluate each with all six predictors, retaining validation and test scores for each seed. The right column of Table~\ref{tab:rq2:cross} gives our primary comparison. Kumo's discovery gain, $\Delta_{\mathrm{Kumo}}$, is the mean of $D-B$ across the three search pairs. A positive value means Kumo predicts better with features discovered under its own guidance.
 
-\paragraph{Structural differences.}
-Do the two feedback conditions yield more distinct sets than repeated searches under the same condition? We represent each feature by a signature of its source fields, join path, operators, filters, and temporal windows. For each task, we compute mean Jaccard distances between signature sets across conditions and within each condition, using only distinct search repetitions. We average the two within-condition means equally. A positive between-minus-within gap indicates greater structural separation across conditions. We report signature coverage and summarize missingness, representation types, and redundancy on matched training rows in the appendix. Structural separation alone cannot explain predictive gains.
+\paragraph{Who else benefits?}
+If LightGBM improves just as much, the agent may have found features useful to both models. We average $C-A$ to obtain LightGBM's gain. The interaction $I=\Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}$ measures how much more Kumo gains. A positive interaction can occur even when both benefit. Evidence for specialization is stronger when each consistently favors its own features by more than the practical margin. The four other predictors show how far the gains extend. Appendix~\ref{app:transfer} examines feature counts, query structure and variability across searches.
 
-\subsection{Ablation: Feature-Set Size Sensitivity}
-\label{sec:rq2:size}
-
-Does the transfer gain persist at equal widths? For each paired search, we keep the smaller set intact and sample columns from the larger set at width $d_{\min}=\min(|S_{\mathrm{tree},s}|,|S_{\mathrm{TFM},s}|)$. We draw five distinct subsets uniformly without using utility, or enumerate all if fewer exist. Equal-width pairs retain both original sets. We evaluate with LightGBM and Kumo under the same test protocol, averaging subset utilities before computing paired gains. We report widths and subset counts. This checks sensitivity to width while allowing for the loss of informative columns during subsampling.
-
-\subsection{Planned Figures and Tables}
-\label{sec:rq2:outputs}
-
-\paragraph{Figure 3. Transfer and specialization.}
-Each task will appear at $(\Delta_{\mathrm{LightGBM}},\Delta_{\mathrm{Kumo}})$. Separate classification and regression panels will mark the practical margins and the equal-gain line. The plot distinguishes shared gains from cases where each model favors its own features.
-
-\paragraph{Figure 4. Structure across searches.}
-We will pair within- and between-condition distances by task to compare structural differences with search variability. A second panel will show changes in feature count, the share of features spanning at least two joins, and the share using temporal windows.
-
-\paragraph{Transfer and width sensitivity table.}
-For each task type, we will report mean test gains and task counts above, within, and below the practical margin for all six predictors. Matched-width gains for LightGBM and Kumo will show how sensitive the primary comparison is to feature count.
+% Main result: plot paired LightGBM and Kumo gains with the equal-gain line and
+% practical margins. Separate classification and regression.

@@ -1,90 +1,46 @@
-\section{A Unified Evaluation Framework}
+\section{Study Design}
 \label{sec:design}
 
-We separate three steps in relational featurization to study when the choice of predictor matters. RQ1 compares how predictors rank fixed feature sets. RQ2 varies the feedback used to discover features and measures their value to a fixed target model. RQ3 asks whether a tree can help select features for a TFM under a limited evaluation budget. Table~\ref{tab:protocol} summarizes the controls and outcomes for each comparison.
+The same TFM can play two roles. As the \emph{target}, it makes the final predictions. As an \emph{evaluator}, it scores features to guide discovery or selection. We hold the target fixed when comparing the value of different evaluators (Table~\ref{tab:protocol}).
 
 \begin{table*}[t]
-\caption{Experimental design across the three research questions. Each column describes the main comparison and its ablations.}
+\caption{How we compare feature preferences and the value of TFM feedback.}
 \label{tab:protocol}
 \centering
 \small
 \setlength{\tabcolsep}{5pt}
-\renewcommand{\arraystretch}{1.12}
+\renewcommand{\arraystretch}{1.16}
 \begin{tabular}{@{}llll@{}}
 \toprule
- & RQ1: Preference & RQ2: Transfer & RQ3: Search efficiency \\
+Question & What varies & What stays fixed & What we measure \\
 \midrule
-Feature source & All five pools & Both RelAgent variants & All five pools \\
-What varies & Six evaluators & Feedback model and description & Three selection policies \\
-Held fixed & Candidates and labeled rows & Target and search conditions & Candidates, target and budget \\
-Evaluation & Validation and test & Test after discovery & Validation and test \\
-Main outcomes & Agreement, reversals, regret & Test utility gain for Kumo & Regret and test utility by budget \\
-Ablations & Labeled rows and feature source & Feature-set size & Proxy and target models \\
+RQ1. Preference & Predictor & Candidate sets and sampling protocol & Validation rank correlation \\
+RQ2. Discovery & Feedback model and description & Agent, tools and target & Kumo test gain from its own feedback \\
+RQ3. Screening & Selection policy & Candidates, target and time budget & Test gain over direct TFM search \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\subsection{Problem Formulation}
-\label{sec:design:formulation}
-
-For a relational database $\mathcal{D}$, an entity-level prediction task consists of examples $\mathcal{T}=\{(e_i,t_i,y_i)\}_{i=1}^n$ with entity $e_i$, prediction time $t_i$, and outcome $y_i$. Each relational feature $\phi$ returns a scalar. A \emph{feature set} $S=\{\phi_1,\ldots,\phi_d\}$ defines a table
-\begin{equation}
-    [X_S]_{ij}=\phi_j(\mathcal{D}_{<t_i},e_i,t_i),
-    \label{eq:feature_matrix}
-\end{equation}
-where $\mathcal{D}_{<t_i}$ contains the information available before prediction, including observable static attributes. Features can be implemented as SQL queries over related tables. A \emph{feature pool} $\mathcal{H}$ contains individual features. A \emph{candidate pool} $\mathcal{C}$ contains feature sets sampled from $\mathcal{H}$.
-
-\textcolor{red}{Let $q_M(S,V;r)$ denote the utility of predictor $M$ on examples $V$ using feature set $S$}. Run $r$ specifies the labeled training or context rows and the model seed. Mean utility over $R$ runs is
-\begin{equation}
-    Q_M(S,V)=\frac{1}{R}\sum_{r=1}^{R}q_M(S,V;r).
-    \label{eq:predictive_utility}
-\end{equation}
-We examine both rankings and utility differences because reversing the order of two nearly tied sets may have little predictive cost.
-
-\subsection{Relational Feature Construction}
-\label{sec:design:construction}
-
-\paragraph{Feature sources.}
-Four construction methods yield five feature pools.
-\begin{itemize}
-    \item \textbf{Manual templates.} We apply predefined aggregations to each entity's prior events over multiple time windows, computing event counts, distinct-entity counts, and recency.
-    \item \textbf{Deep Feature Synthesis (DFS).} We recursively compose transformations and aggregations along primary--foreign key relationships up to a synthesis depth of three~\citep{kanter2015dfs}.
-    \item \textbf{RelBench user study.} We adapt task-specific features engineered by a data scientist~\citep{robinson2024relbench}. The public release\footnote{\url{https://github.com/snap-stanford/relbench-user-study}} covers 18 of our 21 tasks across six databases, excluding all three \texttt{rel-avito} tasks. We report results for this source only on covered tasks with valid pools.
-    \item \textbf{RelAgent.} An LLM agent inspects the database, proposes SQL features, and revises them using predictive feedback~\citep{huang2026relagent}. We use two variants that differ in the predictor supplying this feedback and its description.
-\end{itemize}
-
-\paragraph{Model-informed discovery with RelAgent.}
-In the original RelAgent, the agent proposes SQL features and chooses a predictor and its configuration. To study feature discovery for a given predictor, we fix the predictor and its configuration throughout each search. Both variants use \textcolor{red}{GPT-6.1 Terra} with the same tools and prompt template.
-
-The \emph{feedback model} $F$ scores each proposed feature set on the official validation split. The resulting score guides the agent's next revision. We use LightGBM in \emph{RelAgent-LightGBM} and Kumo Tabular Large in \emph{RelAgent-Kumo}. The \emph{target model} $M$ uses the selected features for downstream prediction and may differ from $F$.
-
-\paragraph{Feature sets across research questions.}
-For each task, we run three independent pairs of searches, one search per variant in each pair. Within repetition $s$, each search returns the valid set $S_{F,s}$ with the highest validation utility observed during that search.
-
-RQ1 and RQ3 use all five pools to assess how feature construction affects preference agreement and selection efficiency. For each RelAgent variant, we re-evaluate its three returned sets with its own feedback model on the same validation split $V_{\mathrm{val}}$, using the same five evaluation seeds and matched training rows (Section~\ref{sec:design:protocol}). We select the set with the highest mean validation utility ($R=5$ in Equation~\ref{eq:predictive_utility}).
-\[
-s_F^* \in \arg\max_{s\in\{1,2,3\}} Q_F(S_{F,s},V_{\mathrm{val}}).
-\]
-The features in $S_{F,s_F^*}$ form that variant's pool. The two variants may select different repetitions. RQ1 and RQ3 share the frozen candidate subsets sampled from each pool. Results for RelAgent pools are conditional on validation feedback used in both discovery and selection.
-
-RQ2 retains all three pairs of complete feature sets from the two RelAgent variants. Comparing the variants within each pair holds the discovery framework fixed and preserves variation across searches.
-
-\subsection{Benchmarks and Predictors}
+\subsection{Tasks and Predictors}
 \label{sec:design:benchmarks}
 
-We use RelBench v3 to load 21 entity-level tasks from the seven original RelBench databases~\citep{robinson2024relbench}, covering 12 binary classification and nine regression tasks. We compare three gradient-boosted trees (LightGBM, XGBoost, CatBoost) and three pretrained TFMs (TabPFN-v3, TabICL-v2, Kumo Tabular Large). Trees fit the labeled examples, while TFMs use them as context with frozen weights. We fix preprocessing rules and hyperparameters per model across candidates, with no validation-based tuning. Appendix~\ref{app:reproducibility} describes versioning and feature checks.
+We use RelBench v3 to load 12 binary classification and nine regression tasks from the seven original databases~\citep{robinson2024relbench}. We compare LightGBM, XGBoost and CatBoost with TabPFN-v3, TabICL-v2 and Kumo Tabular Large (Kumo). LightGBM and Kumo guide feature discovery and form the common comparison across all three questions.
 
-\subsection{Common Evaluation Protocol}
+\subsection{From Tables to Candidates}
+\label{sec:design:construction}
+\label{sec:design:formulation}
+
+A relational feature returns one value per entity using only information available before prediction. A \emph{feature pool} contains individual columns. A \emph{candidate} is a set of columns evaluated together. Three order counts over different time windows form a pool. Any two together form a candidate.
+
+We construct five pools per task where available. \emph{Manual templates} compute counts, distinct counts and recency over several time windows. \emph{DFS} composes transformations and aggregations along key relationships to depth three~\citep{kanter2015dfs}. The \emph{RelBench user study} supplies task-specific features designed by a data scientist for 18 tasks~\citep{robinson2024relbench}. Two variants of \emph{RelAgent} generate SQL features using feedback from LightGBM or Kumo~\citep{huang2026relagent}.
+
+For each task we run three paired searches with RelAgent. Each search returns the valid set with the highest observed validation score. \textbf{RQ2} compares all three pairs of complete outputs. For \textbf{RQ1 and RQ3}, each agent variant contributes one feature pool. Its feedback model selects the best of its three outputs by mean validation score over five seeds. Within each pool, RQ1 and RQ3 share the same sampled candidates. The agent pools therefore reflect validation feedback during both discovery and pool selection (Appendix~\ref{app:reproducibility}).
+
+\subsection{Evaluation}
 \label{sec:design:protocol}
 
-\paragraph{Temporal validity.}
-Features use only information available before each prediction timestamp and exclude task labels and protected target fields. Training and context examples must have fully observed outcomes before the evaluation period. Feature discovery and selection use no test data.
-
-\paragraph{Matched evaluation.}
-By default, we sample up to 8,192 eligible training examples uniformly without replacement for each task and seed. Trees train on these rows and TFMs use them as context. All predictors share the same sampled rows, raw feature values, and evaluation examples. We fit preprocessing on the sampled rows alone and evaluate each fixed feature set with five seeds.
+\paragraph{Matched comparisons.}
+For each of five seeds, we uniformly sample up to 8,192 eligible training examples without replacement. Outcomes must be observable before the evaluation period. Trees fit these rows and TFMs use them as context with frozen weights. Within a seed, predictors share rows, raw features and evaluation examples. We fit preprocessing on the sampled rows and fix each model's settings across candidates without validation-based tuning. We use the official validation split for discovery and selection, then freeze all choices before scoring on the official test split.
 
 \paragraph{Utility.}
-We use AUROC for classification and negative normalized mean absolute error (NMAE) for regression, so higher utility is always better. We normalize MAE by the sample standard deviation of all official training targets for the task. We report classification and regression separately, weighting tasks equally within each database and databases equally.
-
-\paragraph{Practical differences.}
-We use margins $\epsilon=0.005$ for AUROC and $0.01$ for negative NMAE. For aggregate paired utility differences, we report exploratory 95\% intervals from resampling databases. For utility relative to a reference, an interval entirely above $\epsilon$ supports a meaningful gain and one below $-\epsilon$ supports a meaningful loss. An interval inside $[-\epsilon,\epsilon]$ supports practical equivalence. Otherwise the comparison is inconclusive. Appendix~\ref{app:stats} describes sensitivity to individual databases.
+Higher scores are better. We use AUROC for classification and negative normalized mean absolute error (NMAE) for regression, dividing MAE by the sample standard deviation of all official training targets. We treat 0.005 AUROC and 0.01 NMAE as practical margins ($\epsilon$). We report the two task types separately, giving databases equal weight and tasks equal weight within each database. Intervals are exploratory (Appendix~\ref{app:stats}).

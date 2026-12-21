@@ -1,64 +1,25 @@
-\section{Cost-Effective Relational Feature Search (RQ3)}
+\section{Is Tree Screening Worth the Time? (RQ3)}
 \label{sec:search}
 
-Given a fixed set of candidates, should we spend the evaluation budget entirely on the target TFM or use a tree to screen candidates first? Screening pays off if the improvement in candidate quality outweighs the loss of direct TFM evaluations.
+Once candidates are available, a tree can help a TFM decide which ones to evaluate. Every second spent on screening also leaves less time for the TFM. We compare what each strategy delivers on test data within the same time budget.
 
-\subsection{Main Experiment: Proxy-Guided Feature Search}
+\paragraph{Three ways to spend the budget.}
 \label{sec:rq3:main}
+We reuse the 30 candidates from RQ1 for each task and source. For each seed, we replay three policies. A policy sees only the validation scores it obtains.
 
-\paragraph{Experimental setup.}
-We compare policies across all five pools, reusing the 30 candidates frozen in RQ1 for each available task and pool (Section~\ref{sec:rq1:main}). LightGBM is the primary proxy and Kumo Tabular Large the target. We replay each policy separately for each of the five seeds, using only that seed's scores and costs (Section~\ref{sec:design:protocol}).
-
-\paragraph{Search policies.}
-Each policy sees only the validation scores it obtains. For each task, pool, and seed, we share 100 random candidate orders between the first two policies and reuse each order across budgets.
 \begin{itemize}
-    \item \textbf{Direct TFM search} evaluates candidates in uniformly random order with the target and selects the highest-scoring set evaluated.
-    \item \textbf{Tree-only search} evaluates candidates in the same order with the tree and transfers its top choice to the target.
-    \item \textbf{Tree screening with TFM reranking} scores all candidates with the tree, then spends the remaining budget evaluating candidates in descending proxy order with the target. It selects the best target-scored set.
+    \item \textbf{Direct search.} Kumo evaluates candidates in random order and keeps its best.
+    \item \textbf{Tree only.} LightGBM evaluates candidates in the same order and passes its best choice to Kumo.
+    \item \textbf{Screening.} LightGBM ranks all 30 candidates. Kumo evaluates them in that order until time runs out and keeps the best candidate it evaluated.
 \end{itemize}
 
-\paragraph{Budgets and actual cost.}
-Within each task, pool, and seed, we set budget limits of 25\%, 50\%, 75\% and 100\% of the cost of evaluating all candidates with the target. Our main comparison assumes precomputed features. We sum sequential times for preprocessing, fitting or context preparation, and validation prediction. Discovery, pool construction, and final test scoring fall outside this budget. Appendix~\ref{app:search} adds on-demand materialization costs with caching. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
-\begin{equation}
-C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
-\sum_{S\in\mathcal{S}_K}c_M(S).
-\label{eq:rq3:cost}
-\end{equation}
-At each budget we compare policies on common feasible runs and report actual spend and the fraction of runs covered. Reranking requires enough time for screening and at least one target evaluation.
+\paragraph{What does screening buy?}
+We give each policy 25\%, 50\%, 75\% or 100\% of the time Kumo needs to evaluate all 30 candidates. The primary outcome is Kumo's test utility after screening minus its test utility after direct search, paired by task, pool, budget and seed. The tree-only policy shows how far we can get without Kumo feedback. We average over 100 random orders per seed and compare policies on matched feasible runs, reporting actual time spent and coverage.
 
-\paragraph{Held-out performance and validation regret.}
-Our primary comparison is the paired difference in target test utility between screening with reranking and direct TFM search under the same budget limit. At the four main budgets, we freeze selections before scoring them on the official test split with the matched seed. Tree-only search shows what transfers without target feedback.
+Our main comparison assumes precomputed features. We time preprocessing, fitting or context preparation, and validation prediction. Discovery, pool construction and final test scoring fall outside the budget. Screening must leave enough time for at least one Kumo evaluation. Appendix~\ref{app:search} includes a separate comparison that charges for computing features on demand.
 
-To assess selection quality on validation data, we measure the gap between the best target utility in $\mathcal{C}$ and that of the set $S_\pi(B;r)$ selected by policy $\pi$ at budget $B$ and seed $r$.
-\begin{align}
-R_\pi(B;r) &= \max_{S\in\mathcal{C}}q_M(S,V;r)\nonumber\\
-&\quad-q_M(S_\pi(B;r),V;r).
-\label{eq:rq3:regret}
-\end{align}
-We also report the fraction of selections within the practical margins of Section~\ref{sec:design:protocol}. Exhaustive target scores serve only as a retrospective reference.
+\paragraph{Why might a good ranking fail to help?}
+Suppose direct search can evaluate 15 candidates, but screening leaves time for only nine. Comparing the tree's top nine with nine random candidates isolates the value of its ranking. Comparing the first nine with all 15 in the same random order shows what the screening time could have bought. On validation data, screening pays off when the first gain exceeds the second. We check separately whether that advantage persists on test data. Appendix~\ref{app:search} gives the calculation and repeats the comparison for all nine tree--TFM pairs.
 
-\paragraph{When does screening pay off?}
-Screening can improve the shortlist but leave fewer target evaluations. To separate these effects, let $U_S$ and $U_D$ be the selected candidates' target validation utilities under screening and direct search at the same budget. Let $U_K$ be the best target validation utility among $K$ uniformly sampled candidates, where $K$ is the number reranked after screening. Then
-\[
- U_S-U_D =
- \underbrace{(U_S-U_K)}_{\text{ranking benefit}}
- -\underbrace{(U_D-U_K)}_{\text{opportunity cost}}.
-\]
-The first term compares equal numbers of target evaluations. The second measures what direct search gains by spending the screening time on the target. We average both terms over the same random orders. Section~\ref{sec:discussion} asks whether RQ1 agreement tracks the ranking benefit and whether it carries over to test performance after accounting for cost.
-
-\subsection{Ablation: Evaluator Sensitivity}
-\label{sec:rq3:models}
-
-We repeat the comparisons for all nine tree--TFM pairs in Section~\ref{sec:design:benchmarks}, keeping candidates fixed and recalculating budgets for each target. This tests whether the trade-off depends on the choice of proxy or target.
-
-\subsection{Planned Figures and Tables}
-\label{sec:rq3:outputs}
-
-\paragraph{Figure 5. Search efficiency.}
-Budget curves will show absolute validation regret and paired test utility gains over direct TFM search, with feasible coverage at each budget. Separate classification and regression panels will show whether validation gains carry over to test data.
-
-\paragraph{Figure 6. Conditions for effective screening.}
-At the 50\% budget, we will plot ranking benefit against opportunity cost by task and source. Points above the diagonal favor screening on validation. We will mark the corresponding test gains to show where this advantage persists.
-
-\paragraph{Sensitivity table.}
-We will report test gains, actual spend, and coverage by feature source for the primary model pair and by evaluator pair within each source. Matched tasks will support comparisons across sources with different availability.
+% Main result: plot paired test gains by budget, with feasible coverage.
+% Show actual spend and separate classification and regression.

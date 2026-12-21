@@ -1,6 +1,29 @@
 \section{Experimental Details}
 \label{app:reproducibility}
 
+\paragraph{Notation.}
+For a relational database $\mathcal{D}$, an entity-level prediction task consists of examples $\mathcal{T}=\{(e_i,t_i,y_i)\}_{i=1}^n$ with entity $e_i$, prediction time $t_i$, and outcome $y_i$. Each relational feature $\phi$ returns a scalar. A \emph{feature set} $S=\{\phi_1,\ldots,\phi_d\}$ defines a table
+\begin{equation}
+    [X_S]_{ij}=\phi_j(\mathcal{D}_{<t_i},e_i,t_i),
+    \label{eq:feature_matrix}
+\end{equation}
+where $\mathcal{D}_{<t_i}$ contains the information available before prediction, including observable static attributes. Features can be implemented as SQL queries over related tables. A \emph{feature pool} $\mathcal{H}$ contains individual features. A \emph{candidate pool} $\mathcal{C}$ contains feature sets sampled from $\mathcal{H}$.
+
+\textcolor{red}{Let $q_M(S,V;r)$ denote the utility of predictor $M$ on examples $V$ using feature set $S$}. Run $r$ specifies the labeled training or context rows and the model seed. Mean utility over $R$ runs is
+\begin{equation}
+    Q_M(S,V)=\frac{1}{R}\sum_{r=1}^{R}q_M(S,V;r).
+    \label{eq:predictive_utility}
+\end{equation}
+
+\paragraph{Sources and pool selection.}
+The RelBench user study release\footnote{\url{https://github.com/snap-stanford/relbench-user-study}} covers six databases and excludes all three \texttt{rel-avito} tasks. We report this source on covered tasks with valid pools.
+
+The original RelAgent can choose a predictor and configuration. We fix both, along with the tools and prompt template. The feedback model $F$ scores each proposed set on the official validation split $V_{\mathrm{val}}$. Its scores inform subsequent proposals. Let $S_{F,s}$ be the best valid set observed in repetition $s$. For RQ1 and RQ3, we rescore each output with its own feedback model on the same validation split and matched training rows over five seeds. The pool for variant $F$ contains the columns of $S_{F,s_F^*}$, where
+\[
+s_F^*\in\arg\max_{s\in\{1,2,3\}}Q_F(S_{F,s},V_{\mathrm{val}}).
+\]
+The variants can select different repetitions. RQ2 uses every pair before this pool selection step.
+
 \paragraph{Data and predictors.}
 For each task we record the RelBench package version, dataset and task revisions, split timestamps, label horizon, eligible row counts, and sampled row identifiers for each seed. We retain feature code revisions, model versions, checkpoint hashes where available, preprocessing settings, and hyperparameters. Trees minimize binary log loss for classification and absolute error for regression. We compute AUROC from positive-class probabilities and use the TFMs' native median predictions for regression.
 
@@ -18,17 +41,61 @@ For each source and task type we first form paired differences within a task. We
 \paragraph{Uncertainty.}
 For each aggregate paired utility contrast, we resample the contributing databases with replacement 10,000 times, keeping all matched observations together and giving each sampled database equal weight. We use the 2.5th and 97.5th percentiles of the resulting estimates. With at most seven databases these intervals are exploratory. We report the number of databases and repeat each summary with one database omitted in turn. For a single database we report descriptive results only. The margins in Section~\ref{sec:design:protocol} represent half an AUROC percentage point and one percent of a training-target standard deviation in MAE. They provide common reference scales across tasks and may differ from deployment tolerances. Counts inside a margin describe observed differences and do not establish equivalence.
 
+\paragraph{Practical differences.}
+For a paired utility gain, we interpret an exploratory interval wholly above $\epsilon$ or below $-\epsilon$ as evidence of a meaningful gain or loss, respectively. An interval contained in $[-\epsilon,\epsilon]$ supports practical equivalence. All other cases are inconclusive.
+
 \section{Feature Preference Checks}
 \label{app:preference}
+
+\paragraph{Rank agreement.}
+For each task and source we draw 30 distinct subsets of $\lfloor|\mathcal{H}|/2\rfloor$ columns from pool $\mathcal{H}$. We rank them on the full validation split $V$. For each model pair we average Spearman correlations over the $5\times4=20$ ordered pairs of distinct seeds. The diagonal of the six-model correlation matrix compares each model with itself across seeds. Let $\rho_{\mathrm{TT}}$, $\rho_{\mathrm{FF}}$, and $\rho_{\mathrm{TF}}$ denote mean correlations for distinct tree--tree, TFM--TFM, and tree--TFM pairs. The family agreement gap is
+\[
+G=\tfrac{1}{2}(\rho_{\mathrm{TT}}+\rho_{\mathrm{FF}})
+   -\rho_{\mathrm{TF}}.
+\]
+Positive $G$ indicates stronger agreement within families. We also rank by mean utility $Q_M(S,V)$.
+
+\paragraph{Pairwise comparisons.}
+For each of the $\binom{30}{2}=435$ pairs $(S_a,S_b)$, compute
+\[
+d_M^{(r)}=q_M(S_a,V;r)-q_M(S_b,V;r).
+\]
+A stable preference requires all five values to exceed $\epsilon$ or all five to fall below $-\epsilon$. Within each model-pair group we count the model pairs with positive coverage and average reversal rates only over those pairs. For regret, every selector makes its choice on validation data for the same seed used to score the chosen set on test data. We report averages for each target over pairs and seeds, separating the three trees, the other TFMs and uniform choice.
+
+\paragraph{Labeled examples.}
+\label{sec:rq1:context}
+We hold the manual-template candidates fixed and repeat all three analyses at 2,048, 8,192, and 32,768 rows on the same 13 tasks with more than 32,768 eligible examples. For each seed, trees and TFMs share nested samples from one random permutation, restored to the original row order. Evaluation rows and other model settings remain fixed.
+
+\paragraph{Feature sources.}
+\label{sec:rq1:source}
+We compare agreement, coverage, reversals and regret across the five pools on common tasks and seeds at 8,192 rows or fewer. We report task counts and widths. Comparing the agent pools checks whether preferences vary with the evaluator that guided discovery.
 
 \paragraph{Subset size.}
 Before inspecting scores, we select three classification and three regression tasks by a fixed random draw from tasks with at least 30 valid manual-template subsets at each width. We fix and record the draw before scoring and report any shortfall. For each task we sample 30 distinct sets uniformly at each of 25\%, 50\%, and 75\% of the pool width, rounding down and reusing the original 50\% sample. With all six predictors, five seeds and the default training budget, we compare validation rank agreement, coverage, and reversal rates. This check requires no additional test evaluations.
 
 \paragraph{Stability and losses.}
-We recompute coverage and reversal rates at zero, half, and twice the default margin. Agreement across five seeds measures stability under repeated evaluation. For each selector, we classify each pair and seed by signed regret above $\epsilon$, below $-\epsilon$, or between those bounds, including the endpoints. We average the resulting indicators within tasks before aggregating. For uniform selection we average over the two possible choices with equal weight.
+We recompute coverage and reversal rates at zero, half, and twice the default margin. Agreement across five seeds measures stability under repeated evaluation. For each selector, we classify each pair and seed by signed regret above $\epsilon$, below $-\epsilon$, or between those bounds, including the endpoints. We average the resulting indicators within tasks before aggregating. The first fraction is the loss rate. For uniform selection we average over the two possible choices with equal weight.
 
 \section{Feature Discovery Diagnostics}
 \label{app:transfer}
+
+\paragraph{Paired gains.}
+Write $S_{\mathrm{tree},s}$ and $S_{\mathrm{TFM},s}$ for the complete LightGBM-guided and Kumo-guided sets. For each of the six predictors, we measure the following test gain over three pairs, using $R=5$ in Equation~\ref{eq:predictive_utility}.
+\begin{align}
+d_{M,s} &= Q_M(S_{\mathrm{TFM},s},V_{\mathrm{test}})\nonumber\\
+&\quad-Q_M(S_{\mathrm{tree},s},V_{\mathrm{test}}),\\
+\Delta_M &= \tfrac{1}{3}\sum_{s=1}^{3}d_{M,s}.
+\label{eq:rq2:transfer}
+\end{align}
+For each task type, we report mean gains and counts above, within and below the practical margins. We also report between-search variation separately from evaluation-seed variation.
+
+\paragraph{Structural differences.}
+We compare variation between feedback conditions with variation across repeated searches under the same condition. We represent each feature by a signature of its source fields, join path, operators, filters, and temporal windows. For each task, we compute mean Jaccard distances between signature sets across conditions and within each condition, using only distinct search repetitions. We average the two within-condition means equally. A positive between-minus-within gap indicates greater structural separation across conditions. We report signature coverage and summarize missingness, representation types, and redundancy on matched training rows for each condition. Structural separation alone cannot explain predictive gains.
+We compare feature counts and the shares of features with at least two joins or a temporal window.
+
+\paragraph{Feature-set size.}
+\label{sec:rq2:size}
+For each paired search, we keep the smaller set intact and sample columns from the larger set at width $d_{\min}=\min(|S_{\mathrm{tree},s}|,|S_{\mathrm{TFM},s}|)$. We draw five distinct subsets uniformly without using utility, or enumerate all if fewer exist. Equal-width pairs retain both original sets. We evaluate with LightGBM and Kumo under the same test protocol, averaging subset utilities before computing paired gains. We report widths and subset counts. This checks sensitivity to width while allowing for the loss of informative columns during subsampling.
 
 \paragraph{Validation and test gains.}
 Using all three frozen pairs, we recompute $\Delta_{\mathrm{Kumo}}$ on validation and subtract the corresponding test gain. A positive gap means the advantage of Kumo feedback is smaller on test. Repeated use of validation scores and changes across time can both contribute. We report search duration, attempted and successful evaluations, distinct candidates, failures, and the coverage of structural signatures.
@@ -42,12 +109,57 @@ For an existing tree search output $T_i$, consider two additional searches from 
 \paragraph{Timing.}
 We measure sequential wall time after model loading and warm-up, synchronizing accelerator operations at timing boundaries. We record hardware, thread counts, batch sizes, and the time for each candidate, predictor, and seed. The main analysis uses precomputed feature values. For the on-demand check, each replay starts with an empty cache. We charge measured query time when a feature first requires a query and reuse its outputs across candidates and between screening and reranking. We recalculate the exhaustive target cost under the same cache rule and report coverage where these timings are available.
 
-\paragraph{Replay.}
-We draw 100 uniform permutations per task, pool, and seed. Each budget uses the longest prefix that fits, with no skipping based on future scores or costs. A fixed tie order is shared across policies. Tree screening uses the largest $K$ that fits after scoring the full pool. For the equal-size comparison, $U_K$ uses the first $K$ entries of each random order, even when their cost differs from that of the tree shortlist. The opportunity cost can be negative if candidate times vary. We report feasible fractions over all scheduled runs and check sensitivity on runs feasible at all four budgets.
+\paragraph{Budget accounting.}
+Let $\mathcal C$ be the 30 candidates and $\mathcal S_K$ the first $K$ in tree order. With measured proxy and target times $c_F(S)$ and $c_M(S)$, the cost of screening followed by reranking is
+\begin{equation}
+C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
+\sum_{S\in\mathcal{S}_K}c_M(S).
+\label{eq:rq3:cost}
+\end{equation}
+For precomputed features the exhaustive reference cost is $\sum_{S\in\mathcal C} c_M(S)$. Each policy uses only the current seed's costs and validation scores. We freeze the choices before test scoring with that seed and the same training rows.
 
+\paragraph{Separating ranking from cost.}
+Screening can improve the shortlist but leave fewer target evaluations. To separate these effects, let $U_S$ and $U_D$ be the selected candidates' target validation utilities under screening and direct search at the same budget. Let $U_K$ be the best target validation utility among $K$ uniformly sampled candidates, where $K$ is the number reranked after screening. Then
+\[
+ U_S-U_D =
+ \underbrace{(U_S-U_K)}_{\text{ranking benefit}}
+ -\underbrace{(U_D-U_K)}_{\text{opportunity cost}}.
+\]
+The first term compares equal numbers of target evaluations. The second measures what direct search gains by spending the screening time on the target. We average both terms over the same random orders.
+The decomposition concerns validation utility. The primary outcome uses the test scores of the frozen choices.
+
+\paragraph{Validation regret.}
+Let $V$ denote validation examples, $\pi$ a policy and $B$ its time budget. To assess selection quality on validation data, we measure the gap between the best target utility in $\mathcal{C}$ and that of the set $S_\pi(B;r)$ selected by policy $\pi$ at budget $B$ and seed $r$.
+\begin{align}
+R_\pi(B;r) &= \max_{S\in\mathcal{C}}q_M(S,V;r)\nonumber\\
+&\quad-q_M(S_\pi(B;r),V;r).
+\label{eq:rq3:regret}
+\end{align}
+We also report the fraction of selections within the practical margins of Section~\ref{sec:design:protocol}. Exhaustive target scores serve only as a retrospective reference.
+
+\paragraph{Replay.}
+We draw 100 uniform permutations per task, pool, and seed. We share these orders across direct and tree-only search and reuse them across budgets. Each budget uses the longest prefix that fits, with no skipping based on future scores or costs. A fixed tie order is shared across policies. Tree screening uses the largest $K$ that fits after scoring the full pool. For the equal-size comparison, $U_K$ uses the first $K$ entries of each random order, even when their cost differs from that of the tree shortlist. The opportunity cost can be negative if candidate times vary. We report feasible fractions over all scheduled runs and check sensitivity on runs feasible at all four budgets.
+
+\paragraph{Other evaluators.}
+\label{sec:rq3:models}
+We repeat the comparisons for all nine tree--TFM pairs using the same candidates and recomputing budgets for each target. We report actual spend, test gains, validation regret and feasibility by source and model pair, matching tasks across sources.
+
+% Supplementary plots: structural distances within and across searches (D),
+% validation regret curves and ranking benefit vs. opportunity cost at 50% (E).
+
+\pagebreak[3]
 \section{Task-Level Comparisons Across Questions}
 \label{app:joint}
 
-We report task and database counts separately for classification and regression. A task table will pair LightGBM--Kumo validation agreement and coverage with signed test regret, discovery gains, and screening gains. We include cost ratios and mark infeasible runs. For each direction of the manual and DFS comparison in Section~\ref{sec:discussion}, the joint analysis uses tasks with defined LightGBM--Kumo agreement, complete RQ2 pairs, and feasible RQ3 comparisons at the 50\% budget. We keep the two directions separate. Each task contributes one point per panel and direction. To check whether feasibility changes the findings, we also compute each association using all tasks available for that comparison.
+\paragraph{Matching tasks.}
+For each task we use the LightGBM--Kumo correlation from Appendix~\ref{app:preference}. We pair it separately with Kumo's discovery gain from all three valid search pairs and with its screening gain at the 50\% budget. Each comparison includes every task with defined agreement and an available outcome for that comparison. This keeps a task in the discovery analysis even when screening is infeasible. We repeat both analyses on the intersection of eligible tasks. We report task and database counts by task type, flag infeasible runs and identify each task's database.
 
-We correlate task ranks, using midranks for ties and assigning each task weight inversely proportional to the number of included tasks from its database. Our agreement measure is the mean LightGBM--Kumo cross-seed rank correlation from RQ1. We report its associations with $\Delta_{\mathrm{Kumo}}$, $I$, ranking benefit, and screening test gain. We report undefined correlations when ranks are constant or fewer than three tasks remain. We repeat the analysis leaving out each database in turn. To compare rank agreement with pairwise regret, we hold the tasks and source fixed and use negative mean signed regret so that a larger value favors delegation. We compare the absolute correlations descriptively. We examine rank reproducibility, target utility spread across candidates, and the proxy-to-target cost ratio when interpreting departures from the expected patterns. Where earlier studies inspected test scores, we interpret these comparisons as benchmark replications.
+\paragraph{Changing feature sources.}
+The main comparison uses manual templates for agreement and screening because the templates require neither agent feedback nor a choice of search model. We repeat it with DFS. For discovery we also measure agreement on the available human-engineered features from the RelBench user study. All three sources are constructed independently of the two agent searches.
+
+For screening we also pair manual agreement with DFS screening and DFS agreement with manual screening. We report each direction separately. Changing sources avoids directly reusing a ranking on the candidates being screened, although sources can share columns and evaluation examples. For each direction we also report the corresponding discovery comparison on the common tasks.
+
+\paragraph{Associations and sensitivity.}
+Within each task type and source comparison, each task contributes one point. We compute the weighted Pearson correlation of the task ranks, using midranks for ties and weighting each task by the inverse number of included tasks from its database. The task-level ranking uses the mean cross-seed agreement for each task. We report correlations as undefined if either rank is constant or fewer than three tasks remain. We omit each database in turn to assess sensitivity.
+
+Alongside the two test gains we examine the interaction $I$ and the validation ranking benefit. We report coverage, ranking reproducibility, utility spread and the proxy-to-target cost ratio to help interpret individual tasks. On the same tasks and source, we compare the absolute correlations obtained with agreement and with negative mean signed regret. This last comparison is retrospective because regret uses test scores. Where earlier studies inspected test scores, we interpret comparisons as benchmark replications.
