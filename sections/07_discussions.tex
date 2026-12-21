@@ -1,17 +1,17 @@
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-\paragraph{When does preference agreement matter?}
-A tree can be a useful guide to existing candidates even if a TFM would discover better ones. We examine these possibilities together for LightGBM and Kumo, the pair common to all three questions. For each task, we measure their RQ1 validation rank correlation on manual templates and DFS separately. Neither source depends on the RelAgent searches whose outputs we evaluate in RQ2.
+\paragraph{When does agreement matter?}
+We hypothesize that stronger preference agreement accompanies smaller gains from Kumo at both stages. For each task, we measure LightGBM--Kumo rank agreement on manual templates and DFS separately. These sources are independent of the RelAgent traces used to measure discovery and selection gains.
 
-\paragraph{Discovery.}
-We ask whether stronger agreement accompanies smaller gains from Kumo feedback ($\Delta_{\mathrm{Kumo}}$). We also examine the interaction $I$. If both models benefit equally from Kumo-guided features, a positive transfer gain alone gives little evidence that Kumo needs features tailored to it. Conversely, persistent gains specific to Kumo despite strong agreement would suggest that rankings on fixed candidates miss differences in what the agent discovers.
+\paragraph{Figure 7. From preference to decisions.}
+Two panels will relate agreement to $\Delta_{\mathrm{disc}}$ and $\Delta_{\mathrm{sel}}$, respectively. We start with LightGBM at both stages, let Kumo select, then let Kumo guide discovery as well. The gains sum to $D-A$. A nonzero $I_{\mathrm{stage}}$ means the allocation of this total gain depends on the order of the changes. We therefore also show the contrasts for the reverse order (Appendix~\ref{app:joint}).
 
-\paragraph{Screening.}
-To avoid measuring agreement and screening on the same candidates, we relate agreement on manual templates to screening on DFS, then reverse the sources. At the 50\% budget, we compare the ranking benefit with the test gain over direct search. Even with high agreement, the tree may miss the top candidates or a random shortlist may already contain a near-optimal set. If the tree does improve the shortlist, the opportunity cost of screening can still erase this benefit (Section~\ref{sec:rq3:main}).
+\paragraph{What could break the link?}
+Two models can agree on the ranking of familiar features while guiding an agent toward different tables. They may also agree on most pairs but disagree at the top of a trace. Conversely, different choices may have similar test utility. We examine the spread of candidate scores and whether RQ1 pairwise regret tracks either gain more closely than rank agreement. This last comparison is retrospective because regret uses test outcomes.
 
-\paragraph{Figure 7. From preference to downstream gains.}
-Two panels will share a horizontal axis showing LightGBM--Kumo validation agreement. The vertical axes will show Kumo's test gain from its own feedback and its test gain from screening over direct search. We hypothesize a negative association in the first panel and a positive one in the second. We also ask whether pairwise regret tracks these gains more closely than rank agreement does. This comparison is retrospective because regret uses test outcomes. Appendix~\ref{app:joint} specifies matching and sensitivity checks.
+\paragraph{Adaptation to validation data.}
+New seeds change training samples and predictor randomness, but the two stages share validation examples. Test gains therefore reflect the full search history, including possible adaptation to those examples and interactions with the selector. They do not measure selection on independent validation data.
 
 \paragraph{Scope.}
-These associations describe the observed tasks and cannot establish causality or predict outcomes on new databases. We vary feedback and model description together in one agent. Only LightGBM and Kumo guide discovery. The other four predictors test transfer of the resulting features. The screening results apply to fixed candidate pools and depend on hardware and feature availability.
+The cross-task associations are exploratory. They cannot establish causality or predict gains on new databases. Discovery includes the agent's intermediate decisions and varies the model description together with predictive feedback. Only LightGBM and Kumo guide searches in one agent. Changing the final selector cannot recover a feature absent from its trace. Selection costs depend on hardware and feature availability, and exclude the cost of generating that trace.
