@@ -1,7 +1,7 @@
 \section{A Unified Evaluation Framework}
 \label{sec:design}
 
-We separate three steps in relational featurization to study when the choice of predictor matters. RQ1 compares how predictors rank fixed feature sets. RQ2 varies the feedback used to discover features and measures their value to a fixed target model. RQ3 asks whether a tree can help select features for a TFM under a limited evaluation budget. Table~\ref{tab:protocol} summarizes the controls and outcomes for each comparison.
+We separate three steps in relational featurization to study when the choice of predictor matters. RQ1 compares how predictors rank fixed feature sets. RQ2 varies the feedback model and its description in the prompt and measures the value of the resulting features to a fixed target model. RQ3 asks whether a tree can help select features for a TFM under a limited evaluation budget. Table~\ref{tab:protocol} summarizes the controls and outcomes for each comparison.
 
 \begin{table*}[t]
 \caption{Experimental design across the three research questions. Each column describes the main comparison and its ablations.}
@@ -12,7 +12,7 @@ We separate three steps in relational featurization to study when the choice of 
 \renewcommand{\arraystretch}{1.12}
 \begin{tabular}{@{}llll@{}}
 \toprule
- & RQ1: Preference & RQ2: Transfer & RQ3: Search efficiency \\
+ & RQ1: Feature preference & RQ2: Feature discovery quality & RQ3: Feature selection efficiency \\
 \midrule
 Feature source & All five pools & Both RelAgent variants & All five pools \\
 What varies & Six evaluators & Feedback model and description & Three selection policies \\

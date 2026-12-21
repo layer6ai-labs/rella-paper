@@ -5,36 +5,33 @@ Tabular foundation models (TFMs) have emerged as competitive alternatives to con
 
 Relational feature engineering provides a practical bridge between databases and tabular predictors. Classical methods such as Deep Feature Synthesis (DFS) and One Button Machine construct features through joins, aggregations, and transformations \citep{kanter2015dfs,lam2017onebm}. Recent LLM-based systems, including RelAgent and ReFuGe, automate task-driven feature discovery by combining schema reasoning, feature generation, and predictive feedback \citep{huang2026relagent,kim2026refuge}. These approaches have largely been developed and evaluated using conventional tabular predictors, particularly tree-based models. TabPFN-Rel demonstrates that relational features can also support strong TFM predictions~\citep{hayler2026relarena}.
 
-When the downstream predictor is a TFM, which model should guide relational feature search? Does the TFM need model-specific featurization, or can it reuse a tree's features and selection decisions?
+\emph{When can a TFM reuse features and selection decisions from a tree, and when does it benefit from its own feedback?}
 
-Recent work examines feature engineering for TFMs on single tables and the transfer of optimized pipelines between TFMs \citep{wu2026feature,fu2026tabfmauto}. We study transfer \emph{across model families} in relational databases, where feature choices determine which information reaches the predictor.
+Recent work examines feature engineering for TFMs on single tables and the transfer of optimized pipelines between TFMs~\citep{wu2026feature,fu2026tabfmauto}. We study transfer \emph{across model families} in relational databases, where the choice of joins and aggregations determines which information reaches the predictor.
 
-\paragraph{Search quality.}
-In automated feature discovery, predictive feedback guides the construction and refinement of features. For example, an agent searching for predictors of repeat purchases might refine the time window for counting orders or join orders with a product table to measure category diversity. Feedback on earlier proposals can influence which direction the agent explores. We therefore compare the features discovered under tree and TFM feedback, holding the agent's turn limit fixed and evaluating both outputs on the same downstream TFM.
+A natural starting point is \emph{feature preference}, the ranking of candidate feature sets by predictive utility. This ranking can depend on the learning algorithm~\citep{kohavi1997wrappers}. Many TFMs acquire inductive biases through pretraining and predict through in-context learning~\citep{hollmann2025tabpfn,qu2026tabicl}. They may therefore value features differently from trees fitted to the task. Yet both models may favor the same sets when a few strong signals dominate.
 
-\paragraph{Search efficiency.}
-Once a collection of candidate feature sets is available, the question becomes how to spend a limited evaluation budget. A tree can screen the candidates and direct the TFM toward the most promising ones. Time spent screening can reduce the number of candidates the TFM can evaluate. We compare this strategy with spending the entire time budget on direct TFM evaluation of candidates from the same collection.
+Can agreement on existing candidates justify using a tree to guide \emph{feature discovery}? Feedback can change which candidates an agent explores. To predict repeat purchases, an agent might refine the time window for counting orders or join orders with a product table to measure category diversity. A tree and a TFM could agree on the best window, yet feedback from only one model might lead the agent to explore the product table.
 
-\paragraph{Feature preference.}
-Both decisions draw on \emph{feature preference}, a predictor's ranking of feature sets by predictive utility. Feature utility can depend on the learning algorithm~\citep{kohavi1997wrappers}. Many TFMs acquire inductive biases through pretraining and predict through in-context learning~\citep{hollmann2025tabpfn,qu2026tabicl}. They may value features differently from trees. Conversely, shared dominant signals may allow features designed for trees to transfer despite differences in learning mechanisms. The two models could agree on the best window for counting orders even if only one search explores product diversity. Agreement on existing candidates may therefore have different implications for discovery and screening.
+For \emph{feature selection}, does the benefit of screening candidates with a tree outweigh the time it takes? Screening can help the TFM focus on promising candidates, but it leaves less time for TFM evaluations. If many candidates perform nearly as well as the best one, even a highly accurate tree ranking may offer little advantage over a random shortlist.
 
 We ask three questions.
 \begin{itemize}
-    \item \textbf{RQ1 (Feature Preference).} When trees and TFMs evaluate the same candidate feature sets on the same task, to what extent do they agree on which sets yield better predictions?
-    \item \textbf{RQ2 (Search Quality).} Does discovery guided by feedback from the target TFM yield features with higher test utility for that TFM than discovery guided by tree feedback?
-    \item \textbf{RQ3 (Search Efficiency).} Given a fixed pool of candidate feature sets and an evaluation budget, does screening with a tree before TFM evaluation select better sets for the target TFM than spending the whole budget on direct TFM evaluation?
+    \item \textbf{RQ1 (Feature Preference).} When trees and TFMs evaluate the same feature sets on the same task, how closely do their rankings agree?
+    \item \textbf{RQ2 (Feature Discovery Quality).} With the same limit on agent turns, does the target TFM achieve higher test utility with features discovered under its own guidance than with features discovered under tree guidance?
+    \item \textbf{RQ3 (Feature Selection Efficiency).} For a fixed candidate pool and time budget, does tree screening followed by TFM reranking yield higher test utility for the TFM than using the full budget to evaluate candidates directly in random order?
 \end{itemize}
 
-Our primary comparisons in RQ2 and RQ3 pair LightGBM with Kumo Tabular Large and measure changes in Kumo's test utility. In a secondary, exploratory analysis, we hypothesize that tasks with stronger agreement show \emph{smaller gains from TFM-guided discovery} and \emph{larger gains from tree screening}. We measure agreement and gains on separate candidates.
+These comparisons let us ask when preference agreement translates into effective feature reuse. We hypothesize that tasks with stronger preference agreement show \emph{smaller gains from TFM-guided discovery} and \emph{larger gains from tree screening}. Our primary comparisons in RQ2 and RQ3 use LightGBM as the tree and Kumo Tabular Large as the target. In an exploratory analysis across tasks, we relate their agreement on manual or DFS features to discovery and screening gains measured on separate feature pools.
 
-In preliminary experiments, few candidate pairs showed stable preferences for both models, and we observed no tree--TFM reversals among those pairs. Random shortlists often retained strong TFM candidates. These observations leave open how much a choice matters on future data and how much a tree adds over random selection at a matched budget.
+In preliminary experiments, only a small fraction of candidate pairs elicited stable preferences from both a tree and a TFM. We observed no reversals among those pairs. Random shortlists often retained strong TFM candidates, leaving open how much screening adds at a matched budget.
 
 Our study of 21 RelBench tasks makes three contributions.
 \begingroup
 \providecommand{\todo}[1]{\mbox{\textcolor{red}{[TODO #1]}}}
 \begin{itemize}
-    \item Across six predictors and five feature sources, we distinguish rank agreement, persistent conflicts, and the test cost of delegating a choice. \todo{rank correlation}
-    \item In three pairs of RelAgent searches per task, we vary the feedback model and its brief description in the prompt. We distinguish gains shared across predictors from target-specific gains. \todo{discovery gain}
-    \item We decompose screening's effect on validation utility into ranking benefit and opportunity cost. We relate discovery and screening outcomes to agreement measured on separate feature pools. \todo{screening gain}
+    \item Across six predictors and five feature sources, we measure rank agreement, test for persistent conflicts, and quantify how delegating selection to a tree affects a TFM's test utility. \todo{rank correlation}
+    \item In three pairs of RelAgent searches per task, we vary the feedback model and its description in the prompt together. Cross-evaluation on all six predictors distinguishes shared gains from target-specific gains. \todo{discovery gain}
+    \item We decompose the validation gain from screening into ranking benefit and opportunity cost, then measure whether screening improves test utility. \todo{screening gain}
 \end{itemize}
 \endgroup
