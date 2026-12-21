@@ -12,6 +12,7 @@
 \usepackage{icml2027}
 \usepackage{amsmath,amssymb}
 \icmltitlerunning{Do Tabular Foundation Models Need Model-Specific Relational Feature Engineering?}
+\providecommand{\todo}[1]{\mbox{\textcolor{red}{[TODO #1]}}}
 \newcommand{\draftnote}[1]{\par\noindent\textbf{Draft note.} \emph{#1}\par}
 \begin{document}
 \twocolumn[
@@ -26,7 +27,7 @@
 ]
 \printAffiliationsAndNotice{}
 \begin{abstract}
-Can a tabular foundation model (TFM) reuse relational features discovered and selected with a tree model? Across 21 RelBench tasks, we examine how agreement in \emph{feature preference} relates to \emph{feature discovery quality} and \emph{feature selection efficiency}. We compare how six predictors rank the same feature sets and measure the effect of letting a tree select features for a TFM. For discovery, we hold the agent's turn limit fixed and vary both the model that scores proposed features and its description in the prompt. For selection, we compare tree screening followed by TFM reranking with direct TFM evaluation under the same time budget. {\color{blue} In preliminary experiments, trees and TFMs agreed on the small fraction of candidate pairs for which both had stable preferences, gains from TFM-guided discovery varied across tasks, and random shortlists often included strong candidates.}
+% Can a tabular foundation model (TFM) reuse relational features discovered and selected with a tree model? Across 21 RelBench tasks, we examine how agreement in \emph{feature preference} relates to \emph{feature discovery quality} and \emph{feature selection efficiency}. We compare how six predictors rank the same feature sets and measure the effect of letting a tree select features for a TFM. For discovery, we hold the agent's turn limit fixed and vary both the model that scores proposed features and its description in the prompt. For selection, we compare tree screening followed by TFM reranking with direct TFM evaluation under the same time budget. {\color{blue} In preliminary experiments, trees and TFMs agreed on the small fraction of candidate pairs for which both had stable preferences, gains from TFM-guided discovery varied across tasks, and random shortlists often included strong candidates.}
 \end{abstract}
 
 
