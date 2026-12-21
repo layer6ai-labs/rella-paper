@@ -48,15 +48,7 @@ This work studies the evaluation and transfer of automatically generated relatio
 Generative AI tools were used to assist with research brainstorming, experimental design discussions, and drafting this manuscript outline, abstract, introduction, and related work. These contributions require author review and verification. Before submission, the authors will update this statement to reflect actual code-generation, analysis, and writing assistance and the checks performed. LLM use within the experimental feature-search systems will be documented separately in the methodology.
 \bibliography{references}
 \bibliographystyle{icml2027}
+\clearpage
 \appendix
-\section{Reproducibility and Supplementary Analyses}
-\label{app:reproducibility}
-
-\paragraph{Prediction settings.}
-Trees minimize binary log loss for classification and absolute error for regression. TFMs use their native median predictions for regression. We compute AUROC from positive-class probabilities.
-
-\paragraph{Paired comparisons and sensitivity.}
-We summarize paired comparisons within each task, separating variation across evaluation seeds from variation across searches. Repeated evaluations and overlapping candidate pairs do not count as independent tasks. We check sensitivity by omitting each database in turn and report task coverage, exclusions, and failed evaluations. Where prior studies inspected test scores, we interpret the comparisons as benchmark replications.
-
-\draftnote{Include source-program and checkpoint hashes, task revisions, exact configurations, legal-context selection, per-seed scores, failure/exclusion logs, and full task-level figures. Remove identifying repository links from the anonymous submission.}
+\input{sections/appendix}
 \end{document}

@@ -10,7 +10,7 @@ Given a fixed set of candidates, should we spend the evaluation budget entirely 
 We compare policies across all five pools, reusing the 30 candidates frozen in RQ1 for each available task and pool (Section~\ref{sec:rq1:main}). LightGBM is the primary proxy and Kumo Tabular Large the target. We replay each policy separately for each of the five seeds, using only that seed's scores and costs (Section~\ref{sec:design:protocol}).
 
 \paragraph{Search policies.}
-Each policy selects a feature set using only the official validation scores it obtains from the fixed candidate pool $\mathcal{C}$.
+Each policy sees only the validation scores it obtains. For each task, pool, and seed, we share 100 random candidate orders between the first two policies and reuse each order across budgets.
 \begin{itemize}
     \item \textbf{Direct TFM search} evaluates candidates in uniformly random order with the target and selects the highest-scoring set evaluated.
     \item \textbf{Tree-only search} evaluates candidates in the same order with the tree and transfers its top choice to the target.
@@ -18,13 +18,13 @@ Each policy selects a feature set using only the official validation scores it o
 \end{itemize}
 
 \paragraph{Budgets and actual cost.}
-Within each task, pool, and seed, we set budget limits of 25\%, 50\%, 75\% and 100\% of the cost of evaluating all candidates with the target. We estimate sequential cost by summing measured evaluation times, including incremental feature materialization. We exclude the cost of constructing the fixed pools (including RelAgent searches and five-seed selection) and of final test evaluation. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
+Within each task, pool, and seed, we set budget limits of 25\%, 50\%, 75\% and 100\% of the cost of evaluating all candidates with the target. Our main comparison assumes precomputed features. We sum sequential times for preprocessing, fitting or context preparation, and validation prediction. Discovery, pool construction, and final test scoring fall outside this budget. Appendix~\ref{app:search} adds on-demand materialization costs with caching. With proxy and target costs $c_F$ and $c_M$, screening followed by reranking the top $K$ sets $\mathcal{S}_K$ costs
 \begin{equation}
 C(K)=\sum_{S\in\mathcal{C}}c_F(S)+
 \sum_{S\in\mathcal{S}_K}c_M(S).
 \label{eq:rq3:cost}
 \end{equation}
-We record actual spend, which can fall below the limit when candidates run out. Reranking requires at least one target evaluation after screening. At each budget we compare policies on common feasible runs and report coverage. % The appendix reports validation regret and feasibility in five-percentage-point increments from 5\% to 100\%.
+At each budget we compare policies on common feasible runs and report actual spend and the fraction of runs covered. Reranking requires enough time for screening and at least one target evaluation.
 
 \paragraph{Held-out performance and validation regret.}
 Our primary comparison is the paired difference in target test utility between screening with reranking and direct TFM search under the same budget limit. At the four main budgets, we freeze selections before scoring them on the official test split with the matched seed. Tree-only search shows what transfers without target feedback.
@@ -35,13 +35,16 @@ R_\pi(B;r) &= \max_{S\in\mathcal{C}}q_M(S,V;r)\nonumber\\
 &\quad-q_M(S_\pi(B;r),V;r).
 \label{eq:rq3:regret}
 \end{align}
-We also report the fraction of selections within the practical margins of Section~\ref{sec:rq1:main}. Exhaustive target scores serve only as a retrospective reference.
+We also report the fraction of selections within the practical margins of Section~\ref{sec:design:protocol}. Exhaustive target scores serve only as a retrospective reference.
 
-\paragraph{Does the tree ranking help?}
-For each feasible replay, we compare the tree shortlist with a uniform random subset of the same size $K$. The target reranks both shortlists, and we compare their validation regret. This diagnostic holds the number of target evaluations fixed. The budget comparison additionally accounts for the cost of screening.
-
-\paragraph{When does screening help?}
-We relate task-level test gains to cross-seed tree--TFM rank agreement, the proxy-to-target cost ratio, repeat reliability, and the spread of target utilities relative to seed variability. These associations are descriptive.
+\paragraph{When does screening pay off?}
+Screening can improve the shortlist but leave fewer target evaluations. To separate these effects, let $U_S$ and $U_D$ be the selected candidates' target validation utilities under screening and direct search at the same budget. Let $U_K$ be the best target validation utility among $K$ uniformly sampled candidates, where $K$ is the number reranked after screening. Then
+\[
+ U_S-U_D =
+ \underbrace{(U_S-U_K)}_{\text{ranking benefit}}
+ -\underbrace{(U_D-U_K)}_{\text{opportunity cost}}.
+\]
+The first term compares equal numbers of target evaluations. The second measures what direct search gains by spending the screening time on the target. We average both terms over the same random orders. Section~\ref{sec:discussion} asks whether RQ1 agreement tracks the ranking benefit and whether it carries over to test performance after accounting for cost.
 
 \subsection{Ablation: Evaluator Sensitivity}
 \label{sec:rq3:models}
@@ -55,7 +58,7 @@ We repeat the comparisons for all nine tree--TFM pairs in Section~\ref{sec:desig
 Budget curves will show absolute validation regret and paired test utility gains over direct TFM search, with feasible coverage at each budget. Separate classification and regression panels will show whether validation gains carry over to test data.
 
 \paragraph{Figure 6. Conditions for effective screening.}
-Task-level plots will relate the test gain from reranking over direct search to rank agreement and relative proxy cost at a fixed budget. An appendix figure will compare tree-ranked and random shortlists of equal size.
+At the 50\% budget, we will plot ranking benefit against opportunity cost by task and source. Points above the diagonal favor screening on validation. We will mark the corresponding test gains to show where this advantage persists.
 
 \paragraph{Sensitivity table.}
 We will report test gains, actual spend, and coverage by feature source for the primary model pair and by evaluator pair within each source. Matched tasks will support comparisons across sources with different availability.

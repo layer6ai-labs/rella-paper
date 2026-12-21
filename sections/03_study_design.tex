@@ -72,7 +72,7 @@ RQ2 retains all three pairs of complete feature sets from the two RelAgent varia
 \subsection{Benchmarks and Predictors}
 \label{sec:design:benchmarks}
 
-We study 21 entity-level tasks from seven RelBench v3 databases~\citep{robinson2024relbench}, covering 12 binary classification and nine regression tasks. We compare three gradient-boosted trees (LightGBM, XGBoost, CatBoost) and three pretrained TFMs (TabPFN-v3, TabICL-v2, Kumo Tabular Large). Trees fit the labeled examples, while TFMs use them as context with frozen weights. We fix preprocessing rules and hyperparameters per model across candidates, with no validation-based tuning. Appendix~\ref{app:reproducibility} lists configurations and data versions.
+We use RelBench v3 to load 21 entity-level tasks from the seven original RelBench databases~\citep{robinson2024relbench}, covering 12 binary classification and nine regression tasks. We compare three gradient-boosted trees (LightGBM, XGBoost, CatBoost) and three pretrained TFMs (TabPFN-v3, TabICL-v2, Kumo Tabular Large). Trees fit the labeled examples, while TFMs use them as context with frozen weights. We fix preprocessing rules and hyperparameters per model across candidates, with no validation-based tuning. Appendix~\ref{app:reproducibility} describes versioning and feature checks.
 
 \subsection{Common Evaluation Protocol}
 \label{sec:design:protocol}
@@ -84,4 +84,7 @@ Features use only information available before each prediction timestamp and exc
 By default, we sample up to 8,192 eligible training examples uniformly without replacement for each task and seed. Trees train on these rows and TFMs use them as context. All predictors share the same sampled rows, raw feature values, and evaluation examples. We fit preprocessing on the sampled rows alone and evaluate each fixed feature set with five seeds.
 
 \paragraph{Utility.}
-We use AUROC for classification and negative normalized mean absolute error (NMAE) for regression, so higher utility is always better. We normalize MAE by the sample standard deviation of all official training targets for the task. We report classification and regression separately, averaging tasks equally within each database and then weighting databases equally.
+We use AUROC for classification and negative normalized mean absolute error (NMAE) for regression, so higher utility is always better. We normalize MAE by the sample standard deviation of all official training targets for the task. We report classification and regression separately, weighting tasks equally within each database and databases equally.
+
+\paragraph{Practical differences.}
+We use margins $\epsilon=0.005$ for AUROC and $0.01$ for negative NMAE. For aggregate paired utility differences, we report exploratory 95\% intervals from resampling databases. For utility relative to a reference, an interval entirely above $\epsilon$ supports a meaningful gain and one below $-\epsilon$ supports a meaningful loss. An interval inside $[-\epsilon,\epsilon]$ supports practical equivalence. Otherwise the comparison is inconclusive. Appendix~\ref{app:stats} describes sensitivity to individual databases.

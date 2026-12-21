@@ -1,0 +1,53 @@
+\section{Experimental Details}
+\label{app:reproducibility}
+
+\paragraph{Data and predictors.}
+For each task we record the RelBench package version, dataset and task revisions, split timestamps, label horizon, eligible row counts, and sampled row identifiers for each seed. We retain feature code revisions, model versions, checkpoint hashes where available, preprocessing settings, and hyperparameters. Trees minimize binary log loss for classification and absolute error for regression. We compute AUROC from positive-class probabilities and use the TFMs' native median predictions for regression.
+
+\paragraph{Feature validity.}
+Before scoring, we check that each query returns one row per prediction example, respects the prediction cutoff on every join, and excludes labels and protected fields. We check joins for duplicated events and counts for empty histories. We record missingness, including entities with no matching history. Using training rows only, we flag constant, empty, and duplicate columns. We exclude empty and constant columns and keep one copy of identical columns in a fixed order. Individual output columns are the sampling units even when they share a query.
+
+We record pool sizes, candidate widths, failed queries, invalid candidates, and unsupported inputs. We apply checks before comparing predictors and retain the same candidate identities across models. A candidate is invalid if it fails to execute, violates row or time constraints, or cannot supply the required number of valid columns. We log any later evaluation failures and restrict comparisons to complete matched runs. We never replace candidates based on their utility. For RelAgent we retain the prompt template, both model descriptions, generation settings, tool versions, search traces, and feature definitions.
+
+\section{Statistical Analysis}
+\label{app:stats}
+
+\paragraph{Units of analysis.}
+For each source and task type we first form paired differences within a task. We average over random orders within a seed and over seeds within each task or search repetition. For RQ2 we average the three paired search differences and report their variation separately from variation across seeds. We report missing search outputs by feedback model and include tasks with three valid pairs in the primary estimate. When coverage differs, we also average available pairs within each task before aggregation. Candidate pairs, repeated searches, and seeds are dependent observations within a task.
+
+\paragraph{Uncertainty.}
+For each aggregate paired utility contrast, we resample the contributing databases with replacement 10,000 times, keeping all matched observations together and giving each sampled database equal weight. We use the 2.5th and 97.5th percentiles of the resulting estimates. With at most seven databases these intervals are exploratory. We report the number of databases and repeat each summary with one database omitted in turn. For a single database we report descriptive results only. The margins in Section~\ref{sec:design:protocol} represent half an AUROC percentage point and one percent of a training-target standard deviation in MAE. They provide common reference scales across tasks and may differ from deployment tolerances. Counts inside a margin describe observed differences and do not establish equivalence.
+
+\section{Feature Preference Checks}
+\label{app:preference}
+
+\paragraph{Subset size.}
+Before inspecting scores, we select three classification and three regression tasks by a fixed random draw from tasks with at least 30 valid manual-template subsets at each width. We fix and record the draw before scoring and report any shortfall. For each task we sample 30 distinct sets uniformly at each of 25\%, 50\%, and 75\% of the pool width, rounding down and reusing the original 50\% sample. With all six predictors, five seeds and the default training budget, we compare validation rank agreement, coverage, and reversal rates. This check requires no additional test evaluations.
+
+\paragraph{Stability and losses.}
+We recompute coverage and reversal rates at zero, half, and twice the default margin. Agreement across five seeds measures stability under repeated evaluation. For each selector, we classify each pair and seed by signed regret above $\epsilon$, below $-\epsilon$, or between those bounds, including the endpoints. We average the resulting indicators within tasks before aggregating. For uniform selection we average over the two possible choices with equal weight.
+
+\section{Feature Discovery Diagnostics}
+\label{app:transfer}
+
+\paragraph{Validation and test gains.}
+Using all three frozen pairs, we recompute $\Delta_{\mathrm{Kumo}}$ on validation and subtract the corresponding test gain. A positive gap means the advantage of Kumo feedback is smaller on test. Repeated use of validation scores and changes across time can both contribute. We report search duration, attempted and successful evaluations, distinct candidates, failures, and the coverage of structural signatures.
+
+\paragraph{Optional comparison with another tree search.}
+For an existing tree search output $T_i$, consider two additional searches from repetition $j\ne i$, with outputs $T_j$ from LightGBM and $K_j$ from Kumo. In each seed, Kumo selects by validation utility from $\{T_i,T_j\}$ and separately from $\{T_i,K_j\}$. We compare both frozen choices with reusing $T_i$ on test under that seed, averaging over all five seeds and six ordered repetition pairs. This diagnostic reuses existing outputs and matches the number of searches. It does not assume equal runtime.
+
+\section{Search Costs and Replay}
+\label{app:search}
+
+\paragraph{Timing.}
+We measure sequential wall time after model loading and warm-up, synchronizing accelerator operations at timing boundaries. We record hardware, thread counts, batch sizes, and the time for each candidate, predictor, and seed. The main analysis uses precomputed feature values. For the on-demand check, each replay starts with an empty cache. We charge measured query time when a feature first requires a query and reuse its outputs across candidates and between screening and reranking. We recalculate the exhaustive target cost under the same cache rule and report coverage where these timings are available.
+
+\paragraph{Replay.}
+We draw 100 uniform permutations per task, pool, and seed. Each budget uses the longest prefix that fits, with no skipping based on future scores or costs. A fixed tie order is shared across policies. Tree screening uses the largest $K$ that fits after scoring the full pool. For the equal-size comparison, $U_K$ uses the first $K$ entries of each random order, even when their cost differs from that of the tree shortlist. The opportunity cost can be negative if candidate times vary. We report feasible fractions over all scheduled runs and check sensitivity on runs feasible at all four budgets.
+
+\section{Task-Level Comparisons Across Questions}
+\label{app:joint}
+
+We report task and database counts separately for classification and regression. A task table will pair LightGBM--Kumo validation agreement and coverage with signed test regret, discovery gains, and screening gains. We include cost ratios and mark infeasible runs. For each direction of the manual and DFS comparison in Section~\ref{sec:discussion}, the joint analysis uses tasks with defined LightGBM--Kumo agreement, complete RQ2 pairs, and feasible RQ3 comparisons at the 50\% budget. We keep the two directions separate. Each task contributes one point per panel and direction. To check whether feasibility changes the findings, we also compute each association using all tasks available for that comparison.
+
+We correlate task ranks, using midranks for ties and assigning each task weight inversely proportional to the number of included tasks from its database. Our agreement measure is the mean LightGBM--Kumo cross-seed rank correlation from RQ1. We report its associations with $\Delta_{\mathrm{Kumo}}$, $I$, ranking benefit, and screening test gain. We report undefined correlations when ranks are constant or fewer than three tasks remain. We repeat the analysis leaving out each database in turn. To compare rank agreement with pairwise regret, we hold the tasks and source fixed and use negative mean signed regret so that a larger value favors delegation. We compare the absolute correlations descriptively. We examine rank reproducibility, target utility spread across candidates, and the proxy-to-target cost ratio when interpreting departures from the expected patterns. Where earlier studies inspected test scores, we interpret these comparisons as benchmark replications.

@@ -1,7 +1,7 @@
 \section{Relational Feature Transferability (RQ2)}
 \label{sec:transfer}
 
-If a team already has features discovered with tree feedback, how much would a target TFM gain from a new search using its own feedback? We compare the two sets on the same target, then ask whether other predictors share any gains and whether the searches produce structurally different features.
+Does a target TFM benefit from guiding feature discovery itself? Models that agree on fixed candidates in RQ1 may still lead an agent to explore different joins or aggregations. We compare the resulting feature sets on the same target and check whether other predictors share any gains.
 
 \subsection{Main Experiment: Model-Informed Feature Discovery and Transfer}
 \label{sec:rq2:main}
@@ -12,7 +12,7 @@ We use all three pairs of searches per task from Section~\ref{sec:design:constru
 Each search has a 60-turn limit and the same stopping, timeout, and failure rules. Failed attempts consume turns. We freeze the LightGBM and Kumo search outputs $S_{\mathrm{tree},s}$ and $S_{\mathrm{TFM},s}$ for every repetition $s$. To characterize search effort, we report attempted and successful evaluations, distinct sets evaluated, failure rates, and search time in the appendix.
 
 \paragraph{Phase 2. Matched cross-evaluation.}
-We evaluate each frozen set with all six predictors using the same five downstream seeds (Section~\ref{sec:design:protocol}). LightGBM and Kumo form the primary comparison (Table~\ref{tab:rq2:cross}). The other four predictors test whether gains extend beyond the feedback models, without additional searches. % The five-seed validation scores support pool selection for RQ1 and RQ3 and validation--test diagnostics. RQ2 uses official test utility for all three pairs after freezing the search and evaluation settings.
+For all three search pairs, we retain validation and test utilities for every frozen set on all six predictors using the same five seeds. We freeze all choices and evaluation settings before test scoring. LightGBM and Kumo form the primary comparison (Table~\ref{tab:rq2:cross}). The other four predictors test how well these features transfer beyond the feedback models. Appendix~\ref{app:transfer} compares validation and test gains.
 
 \begin{table}[t]
 \caption{Paired cross-evaluation. Each cell A--D is the mean test utility over five evaluation seeds for one task and search pair. Each column holds the downstream predictor fixed.}
@@ -39,7 +39,7 @@ d_{M,s} &= Q_M(S_{\mathrm{TFM},s},V_{\mathrm{test}})\nonumber\\
 \Delta_M &= \tfrac{1}{3}\sum_{s=1}^{3}d_{M,s}.
 \label{eq:rq2:transfer}
 \end{align}
-Our primary outcome is $\Delta_{\mathrm{Kumo}}$, the mean of $D-B$. The interaction $I=\Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}$ measures how much more Kumo gains than LightGBM. Both predictors can improve even when $I>0$. Stronger evidence of specialization arises when each predictor favors features discovered with its own feedback by more than the practical margin in Section~\ref{sec:rq1:main} and the pattern persists across searches. We report variation across search pairs separately from downstream seed variability.
+Our primary outcome is $\Delta_{\mathrm{Kumo}}$, the mean of $D-B$. The interaction $I=\Delta_{\mathrm{Kumo}}-\Delta_{\mathrm{LightGBM}}$ measures how much more Kumo gains than LightGBM. Both predictors can improve even when $I>0$. Stronger evidence of specialization arises when each predictor favors features discovered with its own feedback by more than the practical margin in Section~\ref{sec:design:protocol} and the pattern persists across searches. Section~\ref{sec:discussion} asks whether tasks with weaker validation agreement in RQ1 show larger $\Delta_{\mathrm{Kumo}}$ and whether those gains are specific to Kumo.
 
 \paragraph{Structural differences.}
 Do the two feedback conditions yield more distinct sets than repeated searches under the same condition? We represent each feature by a signature of its source fields, join path, operators, filters, and temporal windows. For each task, we compute mean Jaccard distances between signature sets across conditions and within each condition, using only distinct search repetitions. We average the two within-condition means equally. A positive between-minus-within gap indicates greater structural separation across conditions. We report signature coverage and summarize missingness, representation types, and redundancy on matched training rows in the appendix. Structural separation alone cannot explain predictive gains.
