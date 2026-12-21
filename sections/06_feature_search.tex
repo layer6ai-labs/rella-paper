@@ -6,7 +6,7 @@ Suppose a practitioner has several feature sets from a tree-guided search. Is it
 \subsection{Who Should Select the Feature Set?}
 \label{sec:rq3:main}
 
-We reuse the six traces per task from Section~\ref{sec:transfer}. Each comparison holds the entire trace fixed, including the number, composition, and width of the alternatives. LightGBM and Kumo each select their highest-scoring set on validation. Kumo makes the final predictions in both cases.
+For each of the six traces per task (Section~\ref{sec:transfer}), LightGBM and Kumo choose from identical alternatives using only their fresh validation scores for that seed. Kumo makes both test predictions.
 
 For LightGBM discovery, the primary gain from Kumo selection is the difference within the first row of Table~\ref{tab:rq2:cross},
 \begin{equation}

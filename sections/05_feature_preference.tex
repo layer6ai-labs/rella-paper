@@ -7,13 +7,13 @@ Does a TFM benefit from guiding discovery when it already makes the final choice
 \label{sec:rq2:main}
 
 \paragraph{Paired searches.}
-Within each repetition, both RelAgent variants share up to 8,192 eligible training rows, the feedback split, tools, initialization, and generation settings. Both have a 60-turn limit and the same stopping and timeout rules. Failed attempts consume turns. The prompts differ only in a brief description of the feedback model's learning paradigm, input handling, and fixed configuration. We supply no model-specific feature heuristics. The discovery comparison captures the joint effect of this description and predictive feedback under equal turn limits. We record actual time and evaluation counts separately.
+We use one fixed discovery seed for predictor randomness and row sampling across three pairs of searches. Agent sampling varies independently across repetitions. Within a pair, both variants share training rows, official validation examples, tools, initialization, and generation settings. The same stopping and timeout rules apply. Failed attempts count toward the 60-turn limit. Only the feedback model and its brief prompt description (learning paradigm, input handling, and configuration) vary. We supply no model-specific feature heuristics. The contrast captures their joint effect at equal turn limits. We report time and evaluation counts separately.
 
 \paragraph{Freezing the alternatives.}
 A search trace records the complete feature set at every evaluation, including earlier sets that the agent later discarded. If a revision adds two features to ten existing ones, the candidate is the resulting twelve-feature set. We retain every distinct valid set in $\mathcal C_{F,s}$, irrespective of its discovery score. We log failures and repeated attempts and keep the first occurrence of each set (Appendix~\ref{app:reproducibility}). A search with one candidate still informs discovery but offers no choice at selection.
 
 \paragraph{A common selector.}
-For each of the five evaluation seeds $r$, we score every candidate afresh on official validation $V$ with both selectors, using matched training rows. Selector $P$ chooses
+With five prespecified seeds distinct from the discovery seed, both selectors rescore every frozen candidate on the same official validation split $V$ using matched training rows. For each seed $r$, selector $P$ chooses
 \[
  \widehat S_{F,P,s,r}\in\arg\max_{S\in\mathcal C_{F,s}}
  q_P(S,V;r).

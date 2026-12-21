@@ -5,7 +5,7 @@
 For each task we record the RelBench package version, dataset and task revisions, split timestamps, label horizon, eligible row counts, and sampled row identifiers for each seed. We retain feature code revisions, model versions, checkpoint hashes where available, preprocessing settings, and hyperparameters. Trees minimize binary log loss for classification and absolute error for regression. We compute AUROC from positive-class probabilities and use the TFMs' native median predictions for regression.
 
 \paragraph{Discovery feedback.}
-We order eligible official training rows by prediction time and reserve the latest 20\% for feedback, expanding the block to include ties at the cutoff. Eligibility requires observing the outcome before official validation. We fit or condition the feedback model only on earlier examples whose outcomes are observable before the block begins. Both searches share the cutoff and sampled rows within each pair. The agent receives scores and cannot access feedback labels directly. We record counts and cutoffs. If no eligible fit rows remain or the metric is undefined, we mark discovery unavailable for that task and report the reason. Once the traces are frozen, all eligible official training rows, including the feedback block, can supply the matched samples for final selection and test.
+We use the official train, validation, and test boundaries without an additional temporal split. Before search, we record the discovery seed and five distinct evaluation seeds that exclude it. For each task and seed we save the sampled training row identifiers and share them across models. Within discovery, the fixed seed controls training-row sampling and predictor randomness for every proposal. We record the agent seeds separately. Validation scores can guide revisions, but feature queries cannot access validation labels or evaluation logs. The agent has no access to test outcomes or scores.
 
 \paragraph{Trace construction.}
 For every attempt we record the task, feedback model, repetition, turn, full ordered feature definitions, execution status, score when available, and time. We reconstruct complete sets after additions or removals. We deduplicate within each trace by the sorted list of normalized feature definitions, retaining window, join, aggregation, and filter parameters. Repeated sets retain their first valid column order. We break selection ties by first appearance. We retain repeated attempts in the cost log. Empty traces are missing searches. A candidate that fails a required evaluation after freezing makes that matched comparison unavailable. We report missingness by condition.
@@ -37,7 +37,14 @@ We recompute coverage and reversal rates at zero, half, and twice the default ma
 \label{app:transfer}
 
 \paragraph{Search effort and generalization.}
-We report attempted and successful evaluations, distinct candidates, failure rates, discovery time, and signature coverage by task and guidance condition. We compute each stage contrast on validation as well as test using the same frozen selections. Repeated selection on validation and distribution shifts over time can both affect the difference.
+We report attempted and successful evaluations, distinct candidates, failure rates, discovery time, and signature coverage by task and guidance condition.
+
+\paragraph{Validation--test gaps.}
+For each frozen choice in Table~\ref{tab:rq2:cross}, we compute Kumo utility on validation and test with the same seed and training rows. We use the final selection evaluations for validation utility, even when LightGBM chose the set. On each split we compute $\Delta_{\mathrm{disc}}=D-B$ and $\Delta_{\mathrm{sel}}=B-A$ on matched runs. For each stage $j\in\{\mathrm{disc},\mathrm{sel}\}$ we report
+\[
+ G_j=\Delta_j^{\mathrm{val}}-\Delta_j^{\mathrm{test}}.
+\]
+A positive gap means the estimated benefit of Kumo is smaller on test. Adaptation to validation examples and temporal distribution shift can both contribute. The gap alone cannot distinguish them.
 
 \paragraph{Matched candidate count.}
 Within a search pair, let $m$ be the smaller trace size. We keep the smaller trace and sample $m$ distinct complete sets uniformly from the larger one, independently of scores. We share 100 draws between selectors and seeds and average within each pair before computing task summaries. Equal-size traces remain intact. This checks sensitivity to the number of opportunities without rerunning discovery.
@@ -49,7 +56,7 @@ After Kumo selection in each pair and seed, we keep the narrower set intact and 
 \label{app:search}
 
 \paragraph{Replay.}
-For each task, trace, and seed, we store fresh validation scores and costs separately from the discovery log. Each policy sees only the validation scores it obtains within its budget. We draw 100 uniform random permutations per trace and seed. Their first entries provide the random-choice baseline and their prefixes provide nested random shortlists. We freeze all choices before test evaluation and reuse predictions for identical candidate, model, and seed combinations. Costs refer to what a policy would spend in isolation.
+For each task, trace, and seed, we store fresh validation scores and costs separately from the discovery log. Each policy sees only the validation scores it obtains within its budget. We charge for fresh evaluations even when the discovery log contains scores for the same sets. We draw 100 uniform random permutations per trace and seed. Their first entries provide the random-choice baseline and their prefixes provide nested random shortlists. We freeze all choices before test evaluation and reuse predictions for identical candidate, model, and seed combinations. Costs refer to what a policy would spend in isolation.
 
 \paragraph{Timing.}
 We record hardware, thread counts, batch sizes, and sequential wall time after loading and warm-up, synchronizing accelerator operations at timing boundaries. Each cost $c_P(S)$ includes preprocessing, fitting or context preparation, and validation prediction. For a proper tree shortlist $\mathcal S_k$ from trace $\mathcal C$, the selection cost is

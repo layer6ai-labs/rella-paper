@@ -59,9 +59,9 @@ In the original RelAgent, the agent proposes SQL features and chooses a predicto
 The \emph{feedback model} $F$ scores proposals during discovery. We use LightGBM ($L$) and Kumo Tabular Large ($T$). After discovery, a \emph{selector} $P$ chooses among the frozen proposals. The \emph{target} $M$ makes the final predictions. For example, LightGBM can guide discovery while Kumo selects a proposal that we subsequently evaluate on all six predictors.
 
 \paragraph{Feature sets across research questions.}
-For each task, we run three independent pairs of RelAgent searches. For each variant $F$ and repetition $s$, we retain the full search trace and the set with the best discovery score. Each trace yields one candidate pool $\mathcal C_{F,s}$ of distinct, valid feature sets. RQ2 and RQ3 use all three pairs separately. No candidates are combined across searches.
+For each task, we run three independent pairs of RelAgent searches. For each variant $F$ and repetition $s$, we retain the full search trace and the set with the highest official validation score during discovery. Each trace yields one candidate pool $\mathcal C_{F,s}$ of distinct, valid feature sets. RQ2 and RQ3 use all three pairs separately. No candidates are combined across searches.
 
-For RQ1 alone, we reduce each variant to one pool of individual features. We rescore its three discovery winners with $F$ on official validation and take the set with the highest mean utility over five seeds. Its columns form the pool from which we sample RQ1 subsets. Results on these two pools are conditional on this selection. The other three sources are independent of RelAgent.
+For RQ1 alone, we reduce each variant to one pool of individual features. We rescore its three discovery winners with $F$ on official validation and take the set with the highest mean utility over five seeds. Its columns form the pool from which we sample RQ1 subsets. Agreement and regret on these two pools are conditional on the use of validation feedback in both discovery and pool selection. The other three sources are independent of RelAgent.
 
 \subsection{Benchmarks and Predictors}
 \label{sec:design:benchmarks}
@@ -72,10 +72,13 @@ We use RelBench v3 to load 21 entity-level tasks from the seven original RelBenc
 \label{sec:design:protocol}
 
 \paragraph{Temporal validity.}
-Features use only information available before each prediction timestamp and exclude task labels and protected target fields. Training and context examples must have fully observed outcomes before the evaluation period. We reserve the latest part of the official training split for discovery feedback (Appendix~\ref{app:reproducibility}). The agent never sees official validation or test scores. After discovery we freeze all traces, fit trees or build TFM contexts from eligible training rows, and use official validation for selection. We freeze selections for all policies, budgets, and seeds before scoring on the official test split.
+Features exclude task labels and protected target fields and use only information available before each prediction timestamp. Trees and TFMs use official training rows whose outcomes are fully observed before evaluation.
+
+\paragraph{Shared validation.}
+Following RelAgent~\citep{huang2026relagent}, discovery and final selection share the official validation split. We freeze traces before rescoring candidates. For RQ2 and RQ3, we measure gains on the official test split. Before test scoring, we fix all candidates, selections, seeds, policies, budgets, primary contrasts, practical margins, and aggregation rules. Appendix~\ref{app:transfer} compares validation and test gains.
 
 \paragraph{Matched evaluation.}
-By default, we sample up to 8,192 eligible training examples uniformly without replacement for each task and seed. Trees train on these rows and TFMs use them as context. All predictors share the same sampled rows, raw feature values, and evaluation examples. We fit preprocessing on the sampled rows alone and evaluate each fixed feature set with five seeds.
+For each task and seed, we uniformly sample up to 8,192 eligible training rows without replacement by default. We fit preprocessing on these rows alone. Trees train on them and TFMs use them as context. Predictors share raw features and evaluation examples. Each seed uses the same training rows for validation and test.
 
 \paragraph{Utility.}
 We use AUROC for classification and negative normalized mean absolute error (NMAE) for regression, so higher utility is always better. We normalize MAE by the sample standard deviation of all official training targets for the task. We report classification and regression separately, weighting tasks equally within each database and databases equally.

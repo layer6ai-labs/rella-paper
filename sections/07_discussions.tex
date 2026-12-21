@@ -10,5 +10,8 @@ Two panels will relate agreement to $\Delta_{\mathrm{disc}}$ and $\Delta_{\mathr
 \paragraph{What could break the link?}
 Two models can agree on the ranking of familiar features while guiding an agent toward different tables. They may also agree on most pairs but disagree at the top of a trace. Conversely, different choices may have similar test utility. We examine the spread of candidate scores and whether RQ1 pairwise regret tracks either gain more closely than rank agreement. This last comparison is retrospective because regret uses test outcomes.
 
+\paragraph{Adaptation to validation data.}
+New seeds change training samples and predictor randomness, but the two stages share validation examples. Test gains therefore reflect the full search history, including possible adaptation to those examples and interactions with the selector. They do not measure selection on independent validation data.
+
 \paragraph{Scope.}
 The cross-task associations are exploratory. They cannot establish causality or predict gains on new databases. Discovery includes the agent's intermediate decisions and varies the model description together with predictive feedback. Only LightGBM and Kumo guide searches in one agent. Changing the final selector cannot recover a feature absent from its trace. Selection costs depend on hardware and feature availability, and exclude the cost of generating that trace.
